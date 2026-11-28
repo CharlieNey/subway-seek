@@ -1017,7 +1017,9 @@ export function QuestionBand({ a, world, t }: { a: SeenQuestion; world: World; t
             <span className="sc-band-answer sc-anim-set flex items-center gap-2">
               <FamilySquare family={family} vetoed /> Vetoed
             </span>
-            <span className="text-[12px] opacity-90">Closed for the round.</span>
+            <span className="text-[12px] opacity-90">
+              The hider played a Veto: no answer, and this question is closed for the round.
+            </span>
           </>
         ) : photo ? (
           <>
@@ -1046,7 +1048,8 @@ export function QuestionBand({ a, world, t }: { a: SeenQuestion; world: World; t
         )}
         {a.randomizedFrom && answer !== null && (
           <span className="text-[12px] opacity-90">
-            The hider swapped it · you asked: {shortQuestion(a.randomizedFrom)}
+            The hider played Randomize and swapped your question for this one. You asked:{" "}
+            {shortQuestion(a.randomizedFrom)}
           </span>
         )}
       </ExpressBand>

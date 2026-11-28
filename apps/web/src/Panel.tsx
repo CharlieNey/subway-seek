@@ -551,7 +551,7 @@ function AskConfirm({ world, view, t }: { world: World; view: SoloView; t: numbe
         </span>
       </Button>
       <WainscotText>
-        {blocker ?? (first ? "The answer comes back in about 10 seconds." : priceText(armed))}
+        {blocker ?? (first ? "You get the answer at once." : priceText(armed))}
       </WainscotText>
     </>
   );
