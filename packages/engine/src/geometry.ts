@@ -133,6 +133,21 @@ export class Geometry {
     return pointAtDistance(track, d0 + f * (d1 - d0));
   }
 
+  /** The track a trip runs from one of its stops to a later one, as [lon, lat] points. */
+  tripPath(tripIndex: number, from: number, to: number): LonLat[] {
+    const track = this.track(tripIndex);
+    if (!track || to <= from) return [];
+    const d0 = track.stopDist[from] as number;
+    const d1 = track.stopDist[to] as number;
+    const out: LonLat[] = [pointAtDistance(track, d0)];
+    track.points.forEach((p, i) => {
+      const d = track.cum[i] as number;
+      if (d > d0 && d < d1) out.push([p[0], p[1]]);
+    });
+    out.push(pointAtDistance(track, d1));
+    return out;
+  }
+
   /** Trips running at t (for the "all trains" layer). */
   runningTrips(t: number): number[] {
     const out: number[] = [];

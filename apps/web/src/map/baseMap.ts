@@ -48,6 +48,11 @@ export interface BaseMap {
   onUserDrag(cb: () => void): void;
   /** Called with [lon, lat] when the player clicks the map. */
   onClick(cb: (p: LonLat) => void): void;
+  /**
+   * Called with what was tapped among the game's layers (a station square), within a
+   * finger's width. True: it was taken, so the map's own click shouldn't act on it.
+   */
+  onPick(cb: (object: unknown) => boolean): void;
   /** The pointer over the map, as [lon, lat] and container pixels; null when it leaves. */
   onPointer(cb: (p: { at: LonLat; x: number; y: number } | null) => void): void;
   remove(): void;
@@ -140,6 +145,8 @@ export function createMapLibreBase(
     },
     onUserDrag: (cb) => map.on("dragstart", cb),
     onClick: (cb) => map.on("click", (e) => cb([e.lngLat.lng, e.lngLat.lat])),
+    onPick: (cb) =>
+      overlay.setProps({ pickingRadius: 10, onClick: (info) => cb(info.object ?? null) }),
     onPointer: (cb) => {
       map.on("mousemove", (e) =>
         cb({ at: [e.lngLat.lng, e.lngLat.lat], x: e.point.x, y: e.point.y }),

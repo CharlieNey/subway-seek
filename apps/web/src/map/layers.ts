@@ -204,6 +204,14 @@ export interface Scene {
   fadeIn: number;
   /** At the end of a found round: the hider's spot, set gold, and how far it has set. */
   found: { position: LonLat; set: number } | null;
+  /** Ride there: the journey to the station chosen (ride.ts). */
+  ride: RideScene | null;
+}
+
+/** The journey Ride there would take, or is taking, and the station it goes to. */
+export interface RideScene {
+  legs: { path: LonLat[]; walk: boolean }[];
+  dest: LonLat;
 }
 
 type StationDatum = StaticData["stations"][number];
@@ -815,14 +823,50 @@ export function createLayerBuilder(): (scene: Scene) => Layer[] | null {
         : "",
       () => replayLayers(replay),
     );
+    const rode = part("ride", String(id(scene.ride)), () => rideLayers(scene.ride));
     const you = part("me", me ? `${me.position.join()}|${me.label}` : "", () =>
       me ? meDot(me.position, me.label) : [],
     );
     const spot = part("found", found ? `${found.position.join()}|${r3(found.set)}` : "", () =>
       foundLayers(found),
     );
-    return changed ? [...under, ...trains, ...plaques, ...replayed, ...you, ...spot] : null;
+    return changed
+      ? [...under, ...rode, ...trains, ...plaques, ...replayed, ...you, ...spot]
+      : null;
   };
+}
+
+/**
+ * Ride there: the journey as an ink line over the subway's own (walks dotted), and the
+ * station it goes to in an ink frame.
+ */
+function rideLayers(ride: RideScene | null): Layer[] {
+  if (!ride) return [];
+  const atlas = stationAtlas();
+  return [
+    new PathLayer<RideScene["legs"][number], PathStyleExtensionProps<RideScene["legs"][number]>>({
+      id: "ride-path",
+      data: ride.legs,
+      getPath: (l) => l.path,
+      getColor: (l) => [INK[0], INK[1], INK[2], l.walk ? 160 : 175],
+      getWidth: (l) => (l.walk ? 3 : 6),
+      widthUnits: "pixels",
+      jointRounded: true,
+      getDashArray: (l) => (l.walk ? [1.5, 1.5] : [0, 0]),
+      extensions: [dashes],
+    }),
+    new IconLayer<LonLat>({
+      id: "ride-dest",
+      data: [ride.dest],
+      iconAtlas: atlas.url,
+      iconMapping: atlas.mapping,
+      getIcon: (): StationIcon => "cleared",
+      getPosition: (p) => p,
+      getSize: 24,
+      sizeUnits: "pixels",
+      getColor: INK,
+    }),
+  ];
 }
 
 function dot(id: string, p: LonLat, color: RGBA): Layer {

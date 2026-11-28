@@ -172,6 +172,8 @@ export function createGoogleBase(
           }),
         ),
       ),
+    onPick: (cb) =>
+      overlay.setProps({ pickingRadius: 10, onClick: (info) => cb(info.object ?? null) }),
     onPointer: (cb) =>
       whenMap((m) => {
         listeners.push(

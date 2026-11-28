@@ -47,6 +47,18 @@ function connections(idx: TimetableIndex): Connections {
   return c;
 }
 
+/** The first index whose value is at least `x`, in an ascending array. */
+function lowerBound(a: Int32Array, x: number): number {
+  let lo = 0;
+  let hi = a.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if ((a[mid] as number) < x) lo = mid + 1;
+    else hi = mid;
+  }
+  return lo;
+}
+
 /** How a station was first reached: by riding connection k, or on foot from another station. */
 type ReachedBy = { kind: "ride"; k: number } | { kind: "walk"; from: number; seconds: number };
 
@@ -62,8 +74,20 @@ interface Scan {
  * new trip at a station you arrived at by train. The reachable set stays optimistic
  * (reachableComplexes never passes it); route plans for a rider should, or the engine
  * refuses the board ("Not enough time to change platforms").
+ * `slack`: seconds before setting off on foot after a ride, for a planner whose moves
+ * land a moment after the train does (Ride there, in the web client).
+ * `aboard`: you're on this trip, at `start` (its stop `stop`) at t0: staying on is free,
+ * anything else is a change.
  */
-function scan(idx: TimetableIndex, start: number, t0: number, tMax: number, changes = false): Scan {
+function scan(
+  idx: TimetableIndex,
+  start: number,
+  t0: number,
+  tMax: number,
+  changes = false,
+  slack = 0,
+  aboard?: { trip: number; stop: number },
+): Scan {
   const c = connections(idx);
   const arrival = new Float64Array(idx.ds.stations.length).fill(Number.POSITIVE_INFINITY);
   const reachedBy: (ReachedBy | undefined)[] = [];
@@ -76,17 +100,24 @@ function scan(idx: TimetableIndex, start: number, t0: number, tMax: number, chan
     }
   };
   arrival[start] = t0;
-  relax(start, t0);
-
   const tripEnter = new Int32Array(idx.ds.trips.length).fill(-1);
+  if (aboard) {
+    // Already on the train: its connection from here is taken; anything else is a change.
+    const dep = idx.ds.trips[aboard.trip]?.dep[aboard.stop];
+    let k = dep === undefined ? c.dep.length : lowerBound(c.dep, dep);
+    while (
+      k < c.dep.length &&
+      c.dep[k] === dep &&
+      !(c.trip[k] === aboard.trip && c.stop[k] === aboard.stop)
+    )
+      k++;
+    if (k < c.dep.length && c.dep[k] === dep) tripEnter[aboard.trip] = k;
+    reachedBy[start] = { kind: "ride", k: -1 };
+    relax(start, t0 + slack);
+  } else relax(start, t0);
+
   // First connection departing at or after t0.
-  let lo = 0;
-  let hi = c.dep.length;
-  while (lo < hi) {
-    const mid = (lo + hi) >> 1;
-    if ((c.dep[mid] as number) < t0) lo = mid + 1;
-    else hi = mid;
-  }
+  const lo = lowerBound(c.dep, t0);
   for (let k = lo; k < c.dep.length; k++) {
     const dep = c.dep[k] as number;
     if (dep > tMax) break;
@@ -102,7 +133,7 @@ function scan(idx: TimetableIndex, start: number, t0: number, tMax: number, chan
       if (arr <= tMax && arr < (arrival[to] as number)) {
         arrival[to] = arr;
         reachedBy[to] = { kind: "ride", k };
-        relax(to, arr);
+        relax(to, arr + slack);
       }
     }
   }
@@ -127,7 +158,7 @@ export type Leg =
  * The fastest way from `start` (at `t0`) to any of `targets` by `tMax`, as legs in order:
  * rides (trip, board stop index, alight stop index) and walking transfers. Null if none.
  * With `changes`, platform changes mid-journey take the station's change time (see scan);
- * the start is taken as ready at `t0`.
+ * the start is taken as ready at `t0`. `slack` and `aboard`: see scan.
  */
 export function earliestJourney(
   idx: TimetableIndex,
@@ -136,8 +167,10 @@ export function earliestJourney(
   tMax: number,
   targets: readonly number[],
   changes = false,
+  slack = 0,
+  aboard?: { trip: number; stop: number },
 ): Leg[] | null {
-  const { arrival, reachedBy, tripEnter } = scan(idx, start, t0, tMax, changes);
+  const { arrival, reachedBy, tripEnter } = scan(idx, start, t0, tMax, changes, slack, aboard);
   const c = connections(idx);
   let target = -1;
   for (const s of targets) {

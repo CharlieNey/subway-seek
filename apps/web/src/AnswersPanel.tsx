@@ -19,6 +19,7 @@ import { GiveUpLink } from "./giveUp.tsx";
 import { usePlayLayout } from "./layout.ts";
 import { complexLabel } from "./names.ts";
 import { stillPossible, useNotHereList } from "./notHere.ts";
+import { pickStation } from "./RideThere.tsx";
 import { routesFor } from "./routes.ts";
 import { familyOf } from "./ui/family.ts";
 import { Bullets, FamilySquare, Rule } from "./ui/vocab.tsx";
@@ -40,14 +41,23 @@ function StationList({ world, view, t }: { world: World; view: SoloView; t: numb
       <Rule>
         {possible.length} {possible.length === 1 ? "station it could be" : "stations it could be"}
       </Rule>
-      <p className="pt-1.5 text-[12px] text-ink-2">Nearest first. Tap one to see it on the map.</p>
+      <p className="pt-1.5 text-[12px] text-ink-2">
+        Nearest first. Tap one to see how to get there, and ride there.
+      </p>
       <ul className="sc-station-list pt-1">
         {shown.map(({ c }) => {
           const cx = world.ds.complexes[c];
           if (!cx) return null;
           return (
             <li key={c}>
-              <button type="button" className="sc-focus" onClick={() => aimAt(cx.lon, cx.lat)}>
+              <button
+                type="button"
+                className="sc-focus"
+                onClick={() => {
+                  aimAt(cx.lon, cx.lat);
+                  pickStation(c);
+                }}
+              >
                 <span className="sc-poss" aria-hidden="true" />
                 <span className="min-w-0 flex-1 truncate">{complexLabel(world.ds, c)}</span>
                 <Bullets routes={routesFor(world, cx.routes)} size={15} />

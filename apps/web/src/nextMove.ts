@@ -52,7 +52,9 @@ export type NextTarget =
   /** A platform change on foot: the Walk button for that platform. */
   | { kind: "transfer"; to: number }
   /** Aboard a train that hasn't left and heads the wrong way: step back off. */
-  | { kind: "stayOff" };
+  | { kind: "stayOff" }
+  /** Ride there at the foot of the panel, once a station is chosen (ride.ts). */
+  | { kind: "rideButton" };
 
 export interface NextMove {
   line: string;
@@ -96,6 +98,8 @@ export interface NextMoveInput {
   hold?: Hold | null;
   /** The station checked last, and when: "Not here" is said for it, once (notHere.ts). */
   justChecked?: { complex: number; at: number } | null;
+  /** The station chosen to ride to, whether you're riding, and when you'd be there (ride.ts). */
+  ride?: { dest: number; riding: boolean; arrive: number | null } | null;
 }
 
 /** The questions a first round shows before "More questions" (AskPanel.tsx). */
@@ -381,8 +385,16 @@ export function nextMove(input: NextMoveInput): NextMove | null {
         : `${displayName(dest.name)} platform`;
     return { line: to ? `Walking to the ${to}.` : "Walking.", target: { kind: "none" } };
   }
+  const ride = input.ride ?? null;
+  const rideName = ride ? complexLabel(idx.ds, ride.dest) : "";
+  // Riding there says where and when; the moves are made for you.
+  const riding =
+    ride?.riding && ride.arrive !== null
+      ? `Riding to ${rideName}, there at ${clockText(ride.arrive)}.`
+      : null;
   if (n === 1) {
     const lead = notHere ? "Not here. One station left. " : "One station left. ";
+    if (riding) return { line: `${lead}${riding}`, target: { kind: "none" } };
     const ride = rideMove(input, possible, lead);
     return ride ?? { line: `${lead}Go there.`, target: { kind: "none" } };
   }
@@ -391,6 +403,18 @@ export function nextMove(input: NextMoveInput): NextMove | null {
       line: `${notHere}Press Ask at the foot of the panel to send it.`,
       target: tab === "ask" ? { kind: "askButton" } : { kind: "askTab" },
     };
+  }
+  // A station chosen, not yet ridden to: the button at the foot, as Ask is for a question.
+  if (ride && !ride.riding) {
+    return ride.arrive === null
+      ? {
+          line: `${notHere}No train gets to ${rideName} before the round ends.`,
+          target: { kind: "none" },
+        }
+      : {
+          line: `${notHere}Press Ride there at the foot of the panel to go to ${rideName}.`,
+          target: { kind: "rideButton" },
+        };
   }
   if (anyReady(view.asked, t)) {
     const line =
@@ -404,6 +428,7 @@ export function nextMove(input: NextMoveInput): NextMove | null {
     return { line, target: pick ? { kind: "question", q: pick.q } : { kind: "none" } };
   }
   const next = `${notHere}Next question at ${clockText(nextReadyAt(view.asked, t))}. `;
+  if (riding) return { line: `${next}${riding}`, target: { kind: "none" } };
   return (
     rideMove(input, possible, next) ?? {
       line:

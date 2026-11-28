@@ -84,6 +84,35 @@ describe("the next move", () => {
     expect(move?.target).toEqual({ kind: "askButton" });
   });
 
+  it("with a station chosen, points at Ride there; while riding, says where and when", () => {
+    const r = round();
+    const t = r.seekStart;
+    const dest = idx.ds.stations.find((x) => x.id === "120")?.complex as number; // 96 St
+    const chosen = nextMove(input(r, t, { ride: { dest, riding: false, arrive: t + 510 } }));
+    expect(chosen?.line).toBe("Press Ride there at the foot of the panel to go to 96 St (1 2 3).");
+    expect(chosen?.target).toEqual({ kind: "rideButton" });
+    // A question chosen comes first: Ask is what was pressed last.
+    const armed = nextMove(
+      input(r, t, {
+        tab: "ask",
+        armed: { kind: "borough" },
+        armedReady: true,
+        ride: { dest, riding: false, arrive: t + 510 },
+      }),
+    );
+    expect(armed?.target).toEqual({ kind: "askButton" });
+    // Riding, with the next question waiting: the line says where you'll be and when.
+    const asked = ask(round(), t);
+    const riding = nextMove(
+      input(asked, t + 90, { ride: { dest, riding: true, arrive: t + 510 } }),
+    );
+    expect(riding?.line).toBe("Next question at 10:25. Riding to 96 St (1 2 3), there at 10:28.");
+    expect(riding?.target).toEqual({ kind: "none" });
+    // Nothing gets there in time: it says so, and points at nothing.
+    const none = nextMove(input(r, t, { ride: { dest, riding: false, arrive: null } }));
+    expect(none?.line).toBe("No train gets to 96 St (1 2 3) before the round ends.");
+  });
+
   it("goes straight to the next move: the answer is in as it's asked (2026-11-28)", () => {
     const t = round().seekStart;
     const r = ask(round(), t);

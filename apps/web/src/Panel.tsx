@@ -54,7 +54,9 @@ import { checkedNow, stillPossible, useNotHere, useNotHereList } from "./notHere
 import { arrivedPhotos, Lightbox, LookingFor } from "./Photos.tsx";
 import { ReplayPanel } from "./ReplayPanel.tsx";
 import { ResultCard } from "./Result.tsx";
+import { RideAction, RideCard, useRideDriver, useRideShown } from "./RideThere.tsx";
 import { useReplay } from "./replay.ts";
+import { useRide } from "./ride.ts";
 import { searchScene } from "./searchArea.ts";
 import { SOUNDS, useSound } from "./sound.ts";
 import { storageKey } from "./storage.ts";
@@ -699,6 +701,14 @@ export function Panel() {
       ? askBlocker(armed, view, t, world.idx) === null
       : false;
   const move = useNextMove(live ? world : null, view, t, tab, armed, armedReady);
+  // Ride there: its moves while riding, its button at the foot, and its journey shown from
+  // the top of Travel when a station is chosen (ride.ts).
+  useRideDriver(world, view, t);
+  const rideShown = useRideShown(live ? world : null, view, t);
+  const dest = useRide((s) => s.dest);
+  useEffect(() => {
+    if (dest !== null) sheetBody.current?.scrollTo({ top: 0 });
+  }, [dest]);
   // When it points at something new in the list (a train, a platform, a stop), bring that
   // into view: a tester's marked Walk button sat below the board, off a phone's screen.
   const targetKey = move ? JSON.stringify(move.target) : "";
@@ -893,6 +903,7 @@ export function Panel() {
                   <AnswersPanel world={world} view={view} t={t} />
                 ) : tab === "travel" ? (
                   <>
+                    <RideCard world={world} view={view} t={t} />
                     {!onFoot && <Guide world={world} view={view} t={t} tab={tab} />}
                     <TravelPanel world={world} t={t} />
                   </>
@@ -919,6 +930,8 @@ export function Panel() {
               <Wainscot>
                 {asking ? (
                   <AskConfirm world={world} view={view} t={t} />
+                ) : rideShown ? (
+                  <RideAction world={world} view={view} t={t} />
                 ) : (
                   <TravelAction world={world} t={t} tab={tab} />
                 )}

@@ -29,7 +29,7 @@ import { askContext } from "./ask.ts";
 import { reducedMotion, useMotion, watchClearings } from "./clearings.ts";
 import { nowGameTime, useGame, type World } from "./game.ts";
 import { isHider, ownTransit } from "./hide.ts";
-import { playLayout } from "./layout.ts";
+import { canHover, playLayout } from "./layout.ts";
 import { MapLegend } from "./MapLegend.tsx";
 import { type BaseMap, chooseProvider, createMapLibreBase } from "./map/baseMap.ts";
 import { createGoogleBase } from "./map/googleBase.ts";
@@ -41,6 +41,7 @@ import {
   createLayerBuilder,
   frameAround,
   type ReplayScene,
+  type RideScene,
   type RoundData,
   type SearchScene,
   type Train,
@@ -48,7 +49,9 @@ import {
 import { answeredShape, questionShape, type Shape } from "./map/shapes.ts";
 import { displayName } from "./names.ts";
 import { useNotHere } from "./notHere.ts";
+import { pickStation } from "./RideThere.tsx";
 import { pathUntil, stepReplay, useReplay } from "./replay.ts";
+import { type RidePlan, ridePlanFor, useRide } from "./ride.ts";
 import { searchScene } from "./searchArea.ts";
 import { walkToward } from "./street.ts";
 import { refuseGoogle, useStreet } from "./streetMode.ts";
@@ -74,7 +77,20 @@ function stationTooltip({ ds }: World, complex: number): string {
         `<span style="display:inline-flex;width:18px;height:18px;align-items:center;justify-content:center;clip-path:polygon(25% 6.7%,75% 6.7%,100% 50%,75% 93.3%,25% 93.3%,0 50%);font:700 9px/1 'Josefin Sans',sans-serif;padding-top:1px;box-sizing:border-box;background:#${r.color};color:#${r.textColor};margin-right:2px">${escapeHtml(r.display)}</span>`,
     )
     .join("");
-  return `<div style="font:600 12.5px 'Libre Franklin',sans-serif;margin-bottom:5px;color:#24201B">${escapeHtml(displayName(c.name))}</div><div>${bullets}</div>`;
+  const ride = canPickStation()
+    ? `<div style="font:500 11.5px 'Libre Franklin',sans-serif;margin-top:5px;color:#5E554A">${canHover() ? "Click" : "Tap"} to ride there</div>`
+    : "";
+  return `<div style="font:600 12.5px 'Libre Franklin',sans-serif;margin-bottom:5px;color:#24201B">${escapeHtml(displayName(c.name))}</div><div>${bullets}</div>${ride}`;
+}
+
+/** Whether tapping a station chooses it to ride to: seeking, below ground, not replaying. */
+function canPickStation(): boolean {
+  const { view } = useGame.getState();
+  const t = nowGameTime();
+  const world = useGame.getState().world;
+  if (!view || isHider(view) || view.result || useReplay.getState().active) return false;
+  if (!world || t === null) return false;
+  return resolve(view.seeker, t, world.idx).kind !== "street";
 }
 
 const TOOLTIP_STYLE = {
@@ -277,6 +293,13 @@ export function MapView({ credits = 0 }: { credits?: number }) {
     b.onPointer((p) => setPointer(p));
     // On the street, clicking the map means "walk there".
     b.onClick(([lon, lat]) => void walkToward(lat, lon));
+    // Below ground or riding, tapping a station chooses it to ride there (ride.ts).
+    b.onPick((object) => {
+      const complex = (object as { complex?: number } | null)?.complex;
+      if (complex === undefined || !canPickStation()) return false;
+      pickStation(complex);
+      return true;
+    });
     return () => {
       disposed = true;
       setBase(null);
@@ -315,6 +338,28 @@ export function MapView({ credits = 0 }: { credits?: number }) {
     let lastShape: Shape | null = null;
     let foundSince = 0;
     const decel = (x: number) => 1 - (1 - Math.min(1, Math.max(0, x))) ** 3;
+    // Ride there's journey on the map, made again only when the plan or the station changes.
+    let ridden: { plan: RidePlan | null; dest: number; scene: RideScene | null } | null = null;
+    const rideScene = (plan: RidePlan | null, dest: number): RideScene | null => {
+      if (ridden && ridden.plan === plan && ridden.dest === dest) return ridden.scene;
+      const c = world.ds.complexes[dest];
+      const at = (station: number): LonLat => {
+        const s = world.ds.stations[station];
+        return s ? [s.lon, s.lat] : [0, 0];
+      };
+      const scene = c
+        ? {
+            dest: [c.lon, c.lat] as LonLat,
+            legs: (plan?.legs ?? []).map((l) =>
+              l.kind === "ride"
+                ? { path: world.geo.tripPath(l.trip, l.from, l.to), walk: false }
+                : { path: [at(l.from), at(l.to)], walk: true },
+            ),
+          }
+        : null;
+      ridden = { plan, dest, scene };
+      return scene;
+    };
     const reduced = reducedMotion();
 
     // Re-shade stations and question overlays when the round changes; reveal the hider.
@@ -510,7 +555,13 @@ export function MapView({ credits = 0 }: { credits?: number }) {
       if (spot && foundSince === 0) foundSince = now;
       if (!spot) foundSince = 0;
       const motion = useMotion.getState();
+      const dest = useRide.getState().dest;
+      const ride =
+        !replay.active && dest !== null && v && !isHider(v) && !v.result
+          ? rideScene(ridePlanFor(world.idx, v, t, dest), dest)
+          : null;
       const layers = build({
+        ride,
         data,
         shape,
         search,

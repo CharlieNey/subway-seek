@@ -44,6 +44,7 @@ import {
 } from "./history.ts";
 import { useLearn } from "./learn.ts";
 import { useReplay } from "./replay.ts";
+import { MOVES, useRide } from "./ride.ts";
 import { shareText } from "./share.ts";
 import { nyToday, saveStamp } from "./stamps.ts";
 import { storageKey } from "./storage.ts";
@@ -115,7 +116,8 @@ interface GameStore {
   hovered: Question | null;
   /** Why the base map didn't load, while it hasn't. */
   mapFailed: string | null;
-  send: (intent: ClientIntent) => void;
+  /** `ride`: a move Ride there made (ride.ts); any other move takes over from it. */
+  send: (intent: ClientIntent, opts?: { ride?: boolean }) => void;
   dismissNotice: () => void;
   setFollow: (follow: boolean) => void;
   setTab: (tab: "travel" | "ask" | "answers") => void;
@@ -146,6 +148,8 @@ let pending: { seq: number; msg: string }[] = [];
  * seqs.
  */
 let newRoundSeq: number | null = null;
+/** Moves Ride there sent: refused, they retry quietly a few times (ride.ts). */
+const rideSeqs = new Set<number>();
 let retryTimer: ReturnType<typeof setTimeout> | undefined;
 let attemptTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -168,7 +172,7 @@ export const useGame = create<GameStore>((set) => ({
   armed: null,
   hovered: null,
   mapFailed: null,
-  send: (intent) => {
+  send: (intent, opts) => {
     if (!socket || useGame.getState().link.kind !== "open") return;
     // On the free map a new round ends at the station (streetMode.ts).
     if (intent.type === "newRound" && !streetOn()) intent = { ...intent, street: false };
@@ -177,6 +181,8 @@ export const useGame = create<GameStore>((set) => ({
     pending.push({ seq, msg });
     socket.send(msg);
     if (intent.type === "newRound") newRoundSeq = seq;
+    if (opts?.ride) rideSeqs.add(seq);
+    else if (MOVES.has(intent.type) && useRide.getState().riding) useRide.getState().stop();
     set({ busy: true, notice: null });
   },
   dismissNotice: () => set({ notice: null }),
@@ -357,7 +363,10 @@ function handle(msg: ServerMessage) {
       const { view } = useGame.getState();
       // A fresh session, or the new round asked for before the drop, answered while away.
       const fresh = (!msg.resumed && view !== null) || bringsNewRound(msg.seq);
-      if (fresh) useReplay.getState().close();
+      if (fresh) {
+        useReplay.getState().close();
+        useRide.getState().clear();
+      }
       if (!msg.resumed || bringsNewRound(msg.seq)) newRoundSeq = null;
       queueMicrotask(syncStreet);
       useGame.setState({
@@ -375,9 +384,18 @@ function handle(msg: ServerMessage) {
       break;
     }
     case "state": {
+      // A move Ride there made went through.
+      for (const r of rideSeqs)
+        if (r <= msg.seq) {
+          rideSeqs.delete(r);
+          useRide.getState().accepted();
+        }
       // A fresh round: follow the seeker again.
       const fresh = bringsNewRound(msg.seq);
-      if (fresh) useReplay.getState().close();
+      if (fresh) {
+        useReplay.getState().close();
+        useRide.getState().clear();
+      }
       useGame.setState({
         ...armedFor(msg.view, fresh),
         sync: receivedSync(msg.clock, Date.now()),
@@ -388,16 +406,18 @@ function handle(msg: ServerMessage) {
       });
       break;
     }
-    case "rejected":
+    case "rejected": {
+      const ride = rideSeqs.delete(msg.seq);
       useGame.setState({
         ...armedFor(msg.view, false),
         sync: receivedSync(msg.clock, Date.now()),
         view: msg.view,
         ...settled(msg.seq),
-        notice: msg.error,
+        notice: ride ? useRide.getState().refused(msg.error) : msg.error,
         ...onView(msg.view),
       });
       break;
+    }
   }
 }
 

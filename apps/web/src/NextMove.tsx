@@ -14,6 +14,7 @@ import {
   offersSuggestion,
 } from "./nextMove.ts";
 import { useJustChecked, useNotHereList } from "./notHere.ts";
+import { ridePlanFor, useRide } from "./ride.ts";
 
 const NONE: NextTarget = { kind: "none" };
 
@@ -46,6 +47,8 @@ export function useNextMove(
   const notHere = useNotHereList(view);
   const justChecked = useJustChecked(view);
   const hold = useRef<Hold | null>(null);
+  const dest = useRide((s) => s.dest);
+  const riding = useRide((s) => s.riding);
   const bucket = t === null ? null : Math.floor(t / 15);
   const armedKey = armed ? questionKey(armed) : null;
   // biome-ignore lint/correctness/useExhaustiveDependencies: t moves in 15 s steps; armed by key
@@ -64,6 +67,10 @@ export function useNextMove(
       notHere,
       justChecked,
       hold: hold.current,
+      ride:
+        dest === null
+          ? null
+          : { dest, riding, arrive: ridePlanFor(world.idx, view, t, dest)?.arrive ?? null },
     });
     // A ride names a train and where it's heading; between rides, keep where it was heading.
     hold.current =
@@ -72,7 +79,20 @@ export function useNextMove(
         ? { station: -1, answers: -1, goal: hold.current.goal }
         : null);
     return move;
-  }, [world, view, bucket, tab, armedKey, armedReady, firstRound, guide, notHere, justChecked]);
+  }, [
+    world,
+    view,
+    bucket,
+    tab,
+    armedKey,
+    armedReady,
+    firstRound,
+    guide,
+    notHere,
+    justChecked,
+    dest,
+    riding,
+  ]);
 }
 
 export { NONE as NO_TARGET };
