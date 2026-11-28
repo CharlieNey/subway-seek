@@ -48,16 +48,16 @@ The blocking items from the launch-prep review of 2026-10-06, what's done, and w
 
 Ahead of everything else below. Charlie found the live game hard to play; two cold plays by fresh testers found where (`docs/ux-first-play-2026-11-27.md`), and branch `playable-1` changes what the seeker sees, not the rules. On the second cold play no one stalled.
 
-- [ ] **Charlie: play the branch** (README, Run it, in a private window so it counts as a first visit) and decide the proposals in DESIGN.md's decision log, dated 2026-11-27.
-- [ ] Then merge `playable-1` with fun round 1, and deploy both by `DEPLOY-FUN-ROUND.md`.
+- [ ] **Charlie: play the branch** (the steps are at the top of the playability report, and in `DEPLOY-FUN-ROUND.md`). Decided so far: no counts before asking; the good next question only in the guided first round; no hint after choosing; the guided round and its first button kept; the ride advice kept (DESIGN.md decision log, 2026-11-27 and 28). After his play: the "still possible ahead" counts and The Shuttle.
+- [ ] Then merge `playable-1` into `main` and deploy both by `DEPLOY-FUN-ROUND.md`, **by Friday 4 December**.
 
 ## Fun round 1 (2026-11-27)
 
 Built on `fun-round-1`, reviewed, and QA'd locally on 2026-11-27: the ending, sound, par, the daily percentile, days running, the stamp book, Outer boroughs Saturdays (from 5 December), the 90-day log sweep, the phone touch sizes. QA covered every page and mode at desktop, 390×844 and 360×740, in Chromium and in WebKit with an iPhone profile. It also covered keyboard only, a slow connection, reload during an answer, two tabs, back and forward, a server restart mid-round, a daily played to the find and played again, and a themed Saturday through the dev date flag. The first screen is +2.9 KB gzipped on the homepage, and paints no slower.
 
 - [x] Merge to `main` when QA passes (Charlie allowed it 2026-11-27; merging deploys nothing).
-- [ ] **Charlie: hear the sound (play the branch locally: README, Run it, including from a phone) and choose the rumble's and pulse's defaults.**
-- [ ] **Charlie: say go**, then `DEPLOY-FUN-ROUND.md` (server, website, checks, rollback). Deploy before Saturday 5 December or move the first themed Saturday.
+- [x] Sound defaults: the rumble starts off, the pulse and the rest on (Charlie, 2026-11-28; on `playable-1`).
+- [ ] **Charlie: say go**, then `DEPLOY-FUN-ROUND.md`, which now deploys fun round 1 with the playable round. By Friday 4 December, before the first themed Saturday.
 - [ ] After launch, as approved: friend challenges (`proposals/friend-challenges.md`) and The Shuttle (`proposals/two-minute-daily.md`).
 
 ## Pre-launch review (2026-10-06)

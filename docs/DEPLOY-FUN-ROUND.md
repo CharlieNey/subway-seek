@@ -1,31 +1,46 @@
-# Deploying fun round 1
+# Deploying fun round 1 and the playable round
 
-*Written 2026-11-27. The steps to take fun round 1 live **once Charlie says go**: he wants to hear the sound and choose its defaults first. Nothing here has been run. The everyday runbook is [`DEPLOY.md`](DEPLOY.md). This page covers only what this deploy adds, and how to undo it.*
+*Written 2026-11-27; brought up to date 2026-11-28. The steps to take fun round 1 (on `main`) and the playable round (branch `playable-1`) live together, **once Charlie has played `playable-1` and says go**. Target: by **Friday 4 December**, before the first themed Saturday. Nothing here has been run. The everyday runbook is [`DEPLOY.md`](DEPLOY.md); this page covers what this deploy adds, and how to undo it.*
 
 ## What's live today, and what this adds
 
-| | Live now | After this deploy |
+| | Live now (checked 2026-11-28) | After this deploy |
 |---|---|---|
-| Website (Cloudflare Pages, `subway-seek`) | Deployment `33d6ce93`, built from `3a2be42` (the phone fixes) | Built from the commit you deploy (`main` once `fun-round-1` is merged) |
+| Website (Cloudflare Pages, `subway-seek`) | Deployment `33d6ce93`. The dashboard lists its source as `a2c6f10`, its hash before the history rewrite; in this repo the same commit is `3a2be42` (the phone fixes) | Built from `main` after `playable-1` is merged |
 | Server (Fly, `subway-seek-server`) | Release v1, image `registry.fly.io/subway-seek-server:deployment-01M8ETYPCKPG15SJ4W190D0Q7X` (built from `c747cdd`) | A new release from the same commit |
 
-What changes for players: the ending (verdict, callouts, the reveal), sound, par, the daily percentile, days running, the stamp book at `/stamps`, and from Saturday 5 December, Outer boroughs Saturdays. On the server: `GET /daily/scores`, daily standings, the replay flag, the 90-day match-log sweep, and the themed daily. Old and new halves work with each other: an old page ignores the new fields, and a new page without `/daily/scores` simply shows no percentile. Either can go first, but deploy the server first so the percentile works from the page's first load.
+**Fun round 1** (merged to `main` on 2026-11-27): the ending (verdict, callouts, the reveal), sound, par, the daily percentile, days running, the stamp book at `/stamps`, and Outer boroughs Saturdays from 5 December. On the server: `GET /daily/scores`, daily standings, the replay flag, the 90-day match-log sweep, and the themed daily.
+
+**The playable round** (`playable-1`; `docs/ux-first-play-2026-11-27.md`): the next-move line, questions as sentences, Not here, the guided first round and the "Play your first round" door, plain numbers, the phone layout, labelled skip buttons, the end of a round, readable stations, cards explained. Client only: the server is unchanged by it. Sound: the rumble starts off and the pulse on (decided 2026-11-28).
+
+Old and new halves work with each other: an old page ignores the new fields, and a new page without `/daily/scores` shows no percentile. Deploy the server first, so the percentile works from the page's first load.
 
 ## Before you start
 
-1. **Sound defaults.** The rumble and the pulse ship on by default. To ship them off, change `defaults()` in `apps/web/src/sound.ts` (`rumble: false, pulse: false`), update DESIGN.md (Interaction, Sound) and its decision row, run the checks and commit.
-2. **The first themed Saturday is 2026-12-05** (`OUTER_BOROUGHS_FROM`, `packages/engine/src/themes.ts`). Deploy before then: any day up to Friday 4 December is safe. **If the deploy is on 5 December or later, move the date first** to a Saturday after the deploy day. Otherwise that day's daily changes under anyone who already played it. Moving the date means:
+1. **Charlie has played `playable-1` and said go.** How to play it is in the playability report (and the README's "Run it").
+2. **Merge `playable-1` into `main`** and push. From the repo root, with nothing uncommitted:
+
+   ```sh
+   git switch main && git pull --ff-only
+   git merge --no-ff playable-1 -m "Merge playable-1: the playable round"
+   pnpm install
+   pnpm lint && pnpm typecheck && pnpm test
+   git push origin main
+   ```
+
+   CI runs the same checks on the push. Merging deploys nothing.
+3. **The first themed Saturday is 2026-12-05** (`OUTER_BOROUGHS_FROM`, `packages/engine/src/themes.ts`). Deploy before then: any day up to Friday 4 December is safe. **If the deploy is on 5 December or later, move the date first** to a Saturday after the deploy day; otherwise that day's daily changes under anyone who already played it. Moving the date means:
    - the constant;
    - the dates in `packages/engine/src/themes.test.ts`;
    - "5 December" in README.md, DESIGN.md (Coming back), `docs/proposals/themed-days.md` and `docs/question-balance.md`.
 
    Then run the checks and commit.
-3. **Checks** on the commit you'll deploy: `pnpm lint && pnpm typecheck && pnpm test`, and `pnpm sim` and `pnpm sim --theme outerBoroughs` match `docs/question-balance.md`. CI runs the first three on every push.
-4. **Fly is logged in to the personal account:** `fly auth whoami`.
+4. **Simulations** on the commit you'll deploy: `pnpm sim` and `pnpm sim --theme outerBoroughs` match `docs/question-balance.md`.
+5. **Fly is logged in to the personal account:** `fly auth whoami`.
 
 ## The server
 
-From the repo root, on the commit you're deploying:
+From the repo root, on `main` at the merge:
 
 ```sh
 fly deploy . --config infra/fly/fly.toml --dockerfile apps/server/Dockerfile --ha=false --remote-only
@@ -48,7 +63,7 @@ fly logs --app subway-seek-server --no-tail | tail -20  # the boot line; no "log
 
 ## The website
 
-Build without any Google key and with the production addresses, from the repo root:
+Build without any Google key and with the production addresses, from the repo root on `main` at the merge:
 
 ```sh
 rm -rf apps/web/dist
@@ -61,13 +76,18 @@ cd apps/web && npx wrangler pages deploy dist --project-name subway-seek --branc
 
 `apps/web/.env.local` holds the real Google key, and Vite reads it in a production build, so the empty `VITE_GOOGLE_MAPS_API_KEY=` on the command line is what keeps the build keyless. Don't upload if the grep finds a key. Don't pass `--force`.
 
-**Check the website** on https://subway-seek.pages.dev:
+**Check the website** on https://subway-seek.pages.dev, in a **private window** (it counts as a first visit):
 
 - `/`, `/hardest`, `/stamps` and `/play?practice` load with no console errors.
-- A practice round, given up: the verdict line and "Par N" show. On a computer, both routes replay on the map.
-- Sound: nothing plays before the first tap. Board a train and hear the doors and the rumble as it leaves. Mute is remembered after a reload.
-- Phones (390×844): the tab row fits, and Mute and the ▾ sound list open upward.
-- A finished daily (found or time's up) shows "your standing shows once 20 others finish today (n so far)" until 20 have finished, then "better than N%".
+- The homepage's main button reads "Play your first round"; the daily is the link beside it.
+- The first round: the guide (1 of 4), the next-move line under the tabs, a good next question with "Choose this question", the outlined Ask at the foot after choosing, the answer above the list, and the map framing what's left.
+- Ride, get off at a station that could be theirs: "Checking this station…", then "Not here. N stations left."
+- On a train: the stop list marks stations still possible; ▸ "Skip to next stop"; ▸▸ only after choosing a stop.
+- Give up: "You gave up. The hider was at …" above the result, which says what the score is.
+- In the same window, the daily: no good next question; no pause.
+- Sound: nothing plays before the first tap; boarding plays the doors; no rumble unless turned on under Sound; Mute is remembered after a reload.
+- A phone (390×844): the tab row fits, the numbers sit beside the clock, Mute and the ▾ sound list open upward.
+- A finished daily shows "your standing shows once 20 others finish today (n so far)" until 20 have finished, then "better than N%".
 - `/manifest.webmanifest` serves, and the head still has `viewport-fit=cover`.
 - **On Saturday 5 December:** `GET /daily` says `"theme":"outerBoroughs"`, the daily starts at Atlantic Av–Barclays Ctr, Jackson Hts–Roosevelt Av, Jay St–MetroTech or Broadway Junction, the round line says "Outer boroughs", and no par shows.
 
@@ -75,7 +95,7 @@ cd apps/web && npx wrangler pages deploy dist --project-name subway-seek --branc
 
 Undo the website first if players see something wrong, and the server if it's misbehaving. They're independent.
 
-- **Website:** in the Cloudflare dashboard, Workers & Pages → `subway-seek` → Deployments, open deployment `33d6ce93` (from `3a2be42`) and choose *Rollback to this deployment*. Or rebuild `3a2be42` and upload it with the steps above:
+- **Website:** in the Cloudflare dashboard, Workers & Pages → `subway-seek` → Deployments, open deployment `33d6ce93` (listed with source `a2c6f10`) and choose *Rollback to this deployment*. Or rebuild the same code, `3a2be42` in this repo, and upload it with the steps above:
 
   ```sh
   git worktree add /tmp/ss-3a2be42 3a2be42
@@ -99,4 +119,3 @@ Undo the website first if players see something wrong, and the server if it's mi
 - Mark the deploy in GO-PUBLIC.md and LAUNCH.md, with the date and the commit.
 - Watch `fly logs` the first evening.
 - On 5 December, check the themed daily (above).
-- The sound defaults stay open until Charlie has heard them on the live site.
