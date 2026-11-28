@@ -405,4 +405,5 @@ export const MOVES: ReadonlySet<string> = new Set([
   "walkTo",
 ]);
 
-if (import.meta.env.DEV) (window as unknown as { __ride: typeof useRide }).__ride = useRide;
+if (import.meta.env.DEV && typeof window !== "undefined")
+  (window as unknown as { __ride: typeof useRide }).__ride = useRide;
