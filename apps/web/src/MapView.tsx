@@ -24,6 +24,7 @@ import {
 } from "@subway-seek/engine";
 import { useEffect, useRef, useState } from "react";
 import { liveQuestion } from "./AskPanel.tsx";
+import { useAnswerFocus, useMapAim } from "./answers.ts";
 import { askContext } from "./ask.ts";
 import { reducedMotion, useMotion, watchClearings } from "./clearings.ts";
 import { nowGameTime, useGame, type World } from "./game.ts";
@@ -93,6 +94,10 @@ export function shapeQuestion(
   const { hovered, armed } = useGame.getState();
   const q = hovered ?? armed;
   if (q && !view.result) return { q, answer: null, ctx: askContext(q, view, t, world.idx) };
+  // An answer tapped in the record: its shape, as it was answered (answers.ts).
+  const focus = useAnswerFocus.getState().focus;
+  const tapped = focus === null ? undefined : view.asked[focus];
+  if (tapped && isAnswered(tapped)) return { q: tapped.q, answer: tapped.answer, ctx: tapped.ctx };
   const live = liveQuestion(view, Date.now());
   if (live) return { q: live.q, answer: isAnswered(live) ? live.answer : null, ctx: live.ctx };
   return null;
@@ -292,7 +297,8 @@ export function MapView({ credits = 0 }: { credits?: number }) {
     const notHere = () => useNotHere.getState().complexes;
     /** The map framed an answer and stopped following on its own, not the player. */
     let autoFramed = false;
-    let round: RoundData = buildRound(world, useGame.getState().view, version, notHere());
+    const focus = () => useAnswerFocus.getState().focus;
+    let round: RoundData = buildRound(world, useGame.getState().view, version, notHere(), focus());
     let trains: Train[] = [];
     let lastTrains = 0;
     let lastFrame = performance.now();
@@ -315,7 +321,7 @@ export function MapView({ credits = 0 }: { credits?: number }) {
     const unsubscribeGame = useGame.subscribe((st, prev) => {
       if (st.view === prev.view) return;
       version += 1;
-      round = buildRound(world, st.view, version, notHere());
+      round = buildRound(world, st.view, version, notHere(), focus());
       // The map stopped following to show an answer: follow again once you move off, so
       // you don't ride out of the frame (a tester's dot went off screen).
       if (autoFramed && st.view && prev.view && !st.follow) {
@@ -362,7 +368,19 @@ export function MapView({ credits = 0 }: { credits?: number }) {
     const unsubscribeNotHere = useNotHere.subscribe((st, prev) => {
       if (st.complexes === prev.complexes) return;
       version += 1;
-      round = buildRound(world, useGame.getState().view, version, st.complexes);
+      round = buildRound(world, useGame.getState().view, version, st.complexes, focus());
+    });
+    // A station tapped in the Answers tab: go and look at it.
+    const unsubscribeAim = useMapAim.subscribe((st, prev) => {
+      if (!st.aim || st.aim === prev.aim) return;
+      useGame.getState().setFollow(false);
+      base.flyTo([st.aim.lon, st.aim.lat], Math.max(base.getZoom(), 14));
+    });
+    // An answer tapped in the record: frame its ruled-out stations on the map.
+    const unsubscribeFocus = useAnswerFocus.subscribe((st, prev) => {
+      if (st.focus === prev.focus) return;
+      version += 1;
+      round = buildRound(world, useGame.getState().view, version, notHere(), st.focus);
     });
     // On a phone, arming a question with a ring round you (radar, nearest) frames the
     // ring, since the small map rarely shows it whole. A computer's map stays put.
@@ -531,6 +549,8 @@ export function MapView({ credits = 0 }: { credits?: number }) {
       unsubscribeGame();
       unsubscribeArm();
       unsubscribeNotHere();
+      unsubscribeFocus();
+      unsubscribeAim();
       unsubscribeReplay();
       base.setLayers([]);
       base.setVeil(null);

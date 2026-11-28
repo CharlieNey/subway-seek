@@ -35,7 +35,15 @@ const C = {
 };
 
 /** The station squares, each `size` CSS px: possible, ruled out, the start, the hider's. */
-export const STATION_ICONS = ["possible", "out", "start", "hider", "tile", "found"] as const;
+export const STATION_ICONS = [
+  "possible",
+  "out",
+  "start",
+  "hider",
+  "tile",
+  "found",
+  "cleared",
+] as const;
 export type StationIcon = (typeof STATION_ICONS)[number];
 
 function canvas(w: number, h: number) {
@@ -82,6 +90,12 @@ export function stationAtlas(): Atlas {
       case "tile":
         square(0, "#ffffff");
         break;
+      case "cleared":
+        // Ruled out by the answer the map is showing: a thick hollow frame, coloured by
+        // the layer in that question's family (the playable round, 2026-11-28).
+        square(1, "#ffffff");
+        x.clearRect(ox + 4.5 * u, 4.5 * u, cell - 9 * u, cell - 9 * u);
+        break;
       case "found":
         // The hider's spot: gold with a deep-gold border and a glaze edge.
         square(0, C.glazeHi);
@@ -89,7 +103,13 @@ export function stationAtlas(): Atlas {
         square(3.5, "#C99A3A");
         break;
     }
-    mapping[key] = { x: ox, y: 0, width: cell, height: cell, mask: key === "tile" };
+    mapping[key] = {
+      x: ox,
+      y: 0,
+      width: cell,
+      height: cell,
+      mask: key === "tile" || key === "cleared",
+    };
   });
   stations = { url: c.toDataURL(), mapping };
   return stations;

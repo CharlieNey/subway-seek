@@ -36,7 +36,7 @@ export function guideStep(
   view: SoloView,
   t: number,
   world: World,
-  tab: "travel" | "ask",
+  tab: "travel" | "ask" | "answers",
   rode: boolean,
 ): GuideStep | "done" {
   if (view.result) return "done";
@@ -72,7 +72,7 @@ export function Guide({
   world: World;
   view: SoloView;
   t: number;
-  tab: "travel" | "ask";
+  tab: "travel" | "ask" | "answers";
 }) {
   const guide = useLearn((s) => s.guide);
   const finish = useLearn((s) => s.finishGuide);

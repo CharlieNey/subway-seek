@@ -82,7 +82,7 @@ export interface NextMoveInput {
   idx: TimetableIndex;
   view: SoloView;
   t: number;
-  tab: "travel" | "ask";
+  tab: "travel" | "ask" | "answers";
   armed: Question | null;
   /** Whether the armed question can be asked now (no blocker). */
   armedReady: boolean;
@@ -253,7 +253,7 @@ function rideMove(
       const where = named ? `${lines} at ${displayName(to.name)}` : lines;
       return {
         line: `${lead}Change to the ${where}, toward ${toward}.`,
-        target: tab === "ask" ? { kind: "travelTab" } : { kind: "transfer", to: first.to },
+        target: tab !== "travel" ? { kind: "travelTab" } : { kind: "transfer", to: first.to },
         hold: { station: s.station, answers, transfer: first.to, goal },
       };
     }
@@ -263,7 +263,9 @@ function rideMove(
     return {
       line: `${lead}Ride toward ${toward}: ${tripText(idx, first.trip)}.`,
       target:
-        tab === "ask" ? { kind: "travelTab" } : { kind: "board", route: trip.route, dir: trip.dir },
+        tab !== "travel"
+          ? { kind: "travelTab" }
+          : { kind: "board", route: trip.route, dir: trip.dir },
       hold: { station: s.station, answers, trip: first.trip, goal },
     };
   }
@@ -287,7 +289,7 @@ function rideMove(
           };
         return {
           line: `${lead}Get off at ${stop}, the first station still possible on this train.`,
-          target: tab === "ask" ? { kind: "travelTab" } : { kind: "stop", stop: k },
+          target: tab !== "travel" ? { kind: "travelTab" } : { kind: "stop", stop: k },
           hold: { station: -1, answers: -1, goal: c },
         };
       }
@@ -296,7 +298,7 @@ function rideMove(
     if (intents[0]?.type === "cancelBoard") {
       return {
         line: `${lead}This train heads away from the stations still possible. Stay on the platform.`,
-        target: tab === "ask" ? { kind: "travelTab" } : { kind: "stayOff" },
+        target: tab !== "travel" ? { kind: "travelTab" } : { kind: "stayOff" },
         hold: { station: -1, answers: -1, goal },
       };
     }
@@ -312,7 +314,7 @@ function rideMove(
               : `, for ${goalName}`
             : ", nearer the stations still possible"
         }.`,
-        target: tab === "ask" ? { kind: "travelTab" } : { kind: "stop", stop: off.stop },
+        target: tab !== "travel" ? { kind: "travelTab" } : { kind: "stop", stop: off.stop },
         hold: { station: -1, answers: -1, goal },
       };
     }
@@ -395,7 +397,7 @@ export function nextMove(input: NextMoveInput): NextMove | null {
       view.asked.length === 0
         ? `${notHere}Ask a question to rule stations out.`
         : `${notHere || `${n} stations left. `}Ask another question to rule more out.`;
-    if (tab === "travel") return { line, target: { kind: "askTab" } };
+    if (tab !== "ask") return { line, target: { kind: "askTab" } };
     const pick = suggest
       ? suggestedQuestion(idx, view, t, input.firstRound ? SIMPLE_KINDS : undefined, possible)
       : null;

@@ -675,7 +675,7 @@ export function TravelAction({
   world: World;
   t: number;
   /** On Ask with nothing chosen, the strip says where asking happens. */
-  tab?: "travel" | "ask";
+  tab?: "travel" | "ask" | "answers";
 }) {
   const target = useNextTarget();
   const { view, send, busy } = useGamePick("view", "send", "busy");

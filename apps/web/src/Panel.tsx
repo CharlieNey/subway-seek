@@ -18,7 +18,9 @@ import {
   THEME_NAMES,
 } from "@subway-seek/engine";
 import { type ReactNode, useEffect, useRef, useState } from "react";
+import { AnswerList, AnswersPanel } from "./AnswersPanel.tsx";
 import { AskPanel, liveQuestion, QuestionBand, QuestionLog } from "./AskPanel.tsx";
+import { useAnswerFocus } from "./answers.ts";
 import { askBlocker, askLabel, hhmm, priceText, WHAT_COUNTS } from "./ask.ts";
 import { GAME_NAME } from "./brand.ts";
 import {
@@ -673,6 +675,12 @@ export function Panel() {
     if (stack) setSheet("open");
     sheetBody.current?.scrollTo({ top: 0 });
   }, [ended]);
+  // A new answer, or a new round: the map shows the latest answer again, not a tapped one.
+  const answeredCount = view?.asked.filter((a) => a.answer !== null).length ?? 0;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: on a new answer or round only
+  useEffect(() => {
+    useAnswerFocus.getState().setFocus(null);
+  }, [answeredCount, view?.seekStart, view?.hub]);
   // A new round starts the list at its top (a tester's daily opened scrolled down).
   const roundId = view ? roundKey(view) : null;
   // biome-ignore lint/correctness/useExhaustiveDependencies: on a new round only
@@ -751,7 +759,7 @@ export function Panel() {
   const lookingFor = onFoot ? [...photos].reverse().find((p) => p.q.from === "spot") : undefined;
   const asking = tab === "ask" && armed !== null && !over;
   // On a phone the tab row is the sheet's handle (layout.ts).
-  const selectTab = (id: "travel" | "ask") => {
+  const selectTab = (id: "travel" | "ask" | "answers") => {
     if (!stack) return setTab(id);
     const next = tapTab({ tab, sheet }, id);
     setTab(next.tab);
@@ -798,7 +806,12 @@ export function Panel() {
                 <TabRow
                   tabs={[
                     { id: "travel", label: "Travel" },
-                    { id: "ask", label: view.asked.length ? `Ask · ${view.asked.length}` : "Ask" },
+                    { id: "ask", label: "Ask" },
+                    // The record of answers, one tap away all round (Charlie, 2026-11-28).
+                    {
+                      id: "answers",
+                      label: view.asked.length ? `Answers · ${view.asked.length}` : "Answers",
+                    },
                   ]}
                   active={tab}
                   onSelect={selectTab}
@@ -859,13 +872,19 @@ export function Panel() {
                 ) : (
                   <ResultCard world={world} />
                 )}
-                <QuestionLog world={world} />
+                {isHider(view) ? (
+                  <QuestionLog world={world} />
+                ) : (
+                  <AnswerList world={world} view={view} />
+                )}
               </>
             ) : (
               <>
                 {/* The guide scrolls with the list, so a phone keeps room for the list; on
                     Ask it follows the marked question, which is what it points at. */}
-                {tab === "travel" ? (
+                {tab === "answers" ? (
+                  <AnswersPanel world={world} view={view} t={t} />
+                ) : tab === "travel" ? (
                   <>
                     {!onFoot && <Guide world={world} view={view} t={t} tab={tab} />}
                     <TravelPanel world={world} t={t} />

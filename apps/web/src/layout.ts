@@ -31,7 +31,7 @@ export function streetFits(width: number): boolean {
   return width >= COMPUTER_MIN_WIDTH;
 }
 
-export type Tab = "travel" | "ask";
+export type Tab = "travel" | "ask" | "answers";
 export type Sheet = "open" | "folded";
 
 /**

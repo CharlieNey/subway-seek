@@ -37,7 +37,7 @@ export function useNextMove(
   world: World | null,
   view: SoloView | null,
   t: number | null,
-  tab: "travel" | "ask",
+  tab: "travel" | "ask" | "answers",
   armed: Question | null,
   armedReady: boolean,
 ): NextMove | null {

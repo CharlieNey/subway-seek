@@ -921,7 +921,7 @@ export function AskPanel({
           />
         </>
       )}
-      <QuestionLog world={world} />
+      {/* The record of answers lives on the Answers tab (Charlie, 2026-11-28). */}
       <p className="px-4 pt-3 pb-4 text-[10.5px] text-ink-3">{world.ds.landmarkAttribution}</p>
     </>
   );

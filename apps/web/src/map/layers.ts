@@ -19,7 +19,9 @@ import {
   offsetMeters,
   type SoloView,
 } from "@subway-seek/engine";
+import { answerRecords, shownRecord } from "../answers.ts";
 import type { World } from "../game.ts";
+import { isHider } from "../hide.ts";
 import { displayName } from "../names.ts";
 import { FAMILY_COLORS, type Family, familyOf } from "../ui/family.ts";
 import { boundaryProgress, type Clearing, liftOf } from "./eliminate.ts";
@@ -70,7 +72,7 @@ export function buildStatic({ ds }: World): StaticData {
   };
 }
 
-export type StationStatus = "possible" | "out" | "hider" | "start";
+export type StationStatus = "possible" | "out" | "hider" | "start" | "cleared";
 
 /** Per-round data, rebuilt when the round's view changes. */
 export interface RoundData {
@@ -81,6 +83,8 @@ export interface RoundData {
   past: { family: Family; rings: Path[]; lines: Path[] }[];
   /** Where the thermometer was started, if it's running. */
   thermometer: LonLat | null;
+  /** The family of the answer whose ruled-out stations are framed ("cleared"). */
+  clearedFamily: Family | null;
 }
 
 /** A ring of `meters` around (lat, lon), measured as the engine measures. */
@@ -119,15 +123,24 @@ export function buildRound(
   version: number,
   /** Stations you've stood in, so not theirs (notHere.ts): drawn ruled out. */
   notHere: readonly number[] = [],
+  /** The answer tapped in the record (answers.ts), or null for the latest. */
+  focus: number | null = null,
 ): RoundData {
   const out = new Set(notHere);
   const candidates = new Set((view?.candidates ?? []).filter((c) => !out.has(c)));
+  // What the shown answer ruled out, framed in its family's color: after answers only.
+  const shown =
+    view && !isHider(view) && view.reachable
+      ? shownRecord(answerRecords(world.ds, view), focus)
+      : null;
+  const cleared = new Set(shown?.cleared ?? []);
   const hubComplex = view ? world.ds.stations[view.hub]?.complex : undefined;
   return {
     version,
     status: world.ds.complexes.map((_, i): StationStatus => {
       if (view?.hider === i) return "hider";
       if (!view || candidates.has(i)) return "possible";
+      if (cleared.has(i)) return "cleared";
       if (i === hubComplex) return "start";
       return "out";
     }),
@@ -136,6 +149,7 @@ export function buildRound(
       .map((a) => pastBoundary(world, a))
       .filter((p) => p !== null),
     thermometer: view?.thermometer ? [view.thermometer.lon, view.thermometer.lat] : null,
+    clearedFamily: shown ? familyOf(shown.q) : null,
   };
 }
 
@@ -199,7 +213,10 @@ const labelCache = new WeakMap<RoundData, StationDatum[]>();
 function labelled(stations: StationDatum[], round: RoundData): StationDatum[] {
   let out = labelCache.get(round);
   if (!out) {
-    out = stations.filter((s) => round.status[s.complex] !== "out");
+    out = stations.filter((s) => {
+      const st = round.status[s.complex];
+      return st !== "out" && st !== "cleared";
+    });
     labelCache.set(round, out);
   }
   return out;
@@ -229,9 +246,10 @@ function few(round: RoundData): boolean {
  */
 function squarePx(zoom: number, status: StationStatus, fewLeft = false): number {
   const base = 5 * 2 ** (zoom - 12);
-  if (status === "possible" || status === "hider" || status === "start")
+  if (status === "possible" || status === "hider" || status === "start" || status === "cleared")
     return Math.min(fewLeft ? 14 : 12, Math.max(fewLeft ? 10 : 6, base));
-  return Math.min(12, Math.max(4, base)) * 0.8;
+  // Ruled out: smaller and fainter (getColor), so it can't be mistaken for one in play.
+  return Math.min(8, Math.max(3, base * 0.65));
 }
 
 /**
@@ -465,7 +483,17 @@ function underLayers(scene: Scene): Layer[] {
       getPosition: (s) => s.position,
       getSize: (s) => squarePx(scene.zoom, round.status[s.complex] ?? "out", few(round)),
       sizeUnits: "pixels",
-      updateTriggers: { getIcon: round.version, getSize: [round.version, sizeTrigger] },
+      // Ruled out at 45%: the frame of the shown answer at full strength, in its color.
+      getColor: (s): RGBA => {
+        const st = round.status[s.complex] ?? "out";
+        if (st === "cleared" && round.clearedFamily) return family(round.clearedFamily, 255);
+        return st === "out" ? [255, 255, 255, 115] : [255, 255, 255, 255];
+      },
+      updateTriggers: {
+        getIcon: round.version,
+        getSize: [round.version, sizeTrigger],
+        getColor: round.version,
+      },
     }),
     new IconLayer<StationDatum>({
       id: "stations-possible",

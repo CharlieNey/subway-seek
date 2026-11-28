@@ -13,9 +13,11 @@ import {
   TENTACLE_MILES,
 } from "@subway-seek/engine";
 import { type ReactNode, useEffect, useState } from "react";
+import { answerRecords, shownRecord, useAnswerFocus } from "./answers.ts";
 import { answerWord, radarLabel } from "./ask.ts";
 import { useNow } from "./Connection.tsx";
 import { useGame, type World } from "./game.ts";
+import { isHider } from "./hide.ts";
 import { shapeQuestion } from "./MapView.tsx";
 import { stillPossible, useNotHereList } from "./notHere.ts";
 import { useReplay } from "./replay.ts";
@@ -113,11 +115,21 @@ function RoundLegend({ world }: { world: World }) {
   const t = useGameTime(2);
   useNow(2);
   const [read, setRead] = useState(loadRead);
+  const focus = useAnswerFocus((s) => s.focus);
   const notHere = useNotHereList(view);
   const [open, setOpen] = useState<string | null>(null);
   if (!view || t === null) return null;
 
   const n = stillPossible(view, notHere).length;
+  // The answer whose ruled-out stations the map frames: tapped in the record, or the latest.
+  const shown = isHider(view) ? null : shownRecord(answerRecords(world.ds, view), focus);
+  const clearedKey =
+    shown && shown.cleared.length > 0 ? (
+      <span key="c">
+        {swatch("transparent", `inset 0 0 0 2.5px ${FAMILY_COLORS[familyOf(shown.q)].fill}`)} Ruled
+        out by {focus === null ? "the last answer" : "this answer"}
+      </span>
+    ) : null;
   const search = view.hasSpot ? searchScene(world, view, t) : null;
   const sq = view.result ? null : shapeQuestion(view, t, world);
   let id = "stations";
@@ -125,6 +137,7 @@ function RoundLegend({ world }: { world: World }) {
   let keys: ReactNode[] = [
     <span key="p">{POSSIBLE} Still possible</span>,
     <span key="o">{OUT} Ruled out</span>,
+    ...(clearedKey ? [clearedKey] : []),
   ];
   if (search) {
     const c = world.ds.complexes[search.complex];
@@ -144,8 +157,14 @@ function RoundLegend({ world }: { world: World }) {
     const answer = sq.answer;
     if (answer && isAnswered({ ...sq, answer } as never)) {
       id = "answered";
-      title = `${answerWord(answer, sq.q, world.idx)} · ${n} left`;
-      keys = [<span key="p">{POSSIBLE} Still possible</span>, <span key="o">{OUT} Ruled out</span>];
+      // A tapped earlier answer: what it left then, not what's left now.
+      const left = focus !== null && shown ? shown.after : n;
+      title = `${answerWord(answer, sq.q, world.idx)} · ${left} left${focus !== null && shown && shown.after !== n ? " then" : ""}`;
+      keys = [
+        <span key="p">{POSSIBLE} Still possible</span>,
+        <span key="o">{OUT} Ruled out</span>,
+        ...(clearedKey ? [clearedKey] : []),
+      ];
     } else if (questionTitle(sq.q)) {
       id = sq.q.kind;
       title = questionTitle(sq.q);

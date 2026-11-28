@@ -96,7 +96,7 @@ interface GameStore {
   world: World | null;
   sync: ClockSync | null;
   view: SoloView | HiderView | null;
-  tab: "travel" | "ask";
+  tab: "travel" | "ask" | "answers";
   /** This daily was already finished in this browser: playing it again doesn't count. */
   alreadyPlayed: boolean;
   /** Showing the last daily's replay from this browser, with no round or server. */
@@ -118,7 +118,7 @@ interface GameStore {
   send: (intent: ClientIntent) => void;
   dismissNotice: () => void;
   setFollow: (follow: boolean) => void;
-  setTab: (tab: "travel" | "ask") => void;
+  setTab: (tab: "travel" | "ask" | "answers") => void;
   arm: (q: Question | null) => void;
   hover: (q: Question | null) => void;
   /** Try the server now instead of waiting for the next try. */
