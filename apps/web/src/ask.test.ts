@@ -128,13 +128,14 @@ describe("what stops a question", () => {
     expect(keepArmed(radar1, soloView(r, T0 + 30, idx), v)).toBeNull();
   });
 
-  it("doesn't close a question while its answer is still in the window", () => {
+  it("closes a vetoed question as soon as the veto lands, with the answer", () => {
     const r = ask(round, radar1, T0);
     const vetoed = {
       ...r,
       asked: r.asked.map((a) => ({ ...a, answer: { vetoed: true as const } })),
     };
-    expect(closedKeys(soloView(vetoed, T0 + 30, idx)).size).toBe(0);
+    // Against the bot the answer, and so the veto, lands as the question is asked.
+    expect(closedKeys(soloView(vetoed, T0, idx)).size).toBe(1);
   });
 });
 

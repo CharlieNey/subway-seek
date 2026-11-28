@@ -95,9 +95,10 @@ export const QUESTION_RULES: Record<
 /** Least time between any two questions (the old single cooldown). */
 export const QUESTION_GAP_SECONDS = 5 * 60;
 /**
- * Every station question's answer lands this long after it's asked, card or no card, so
- * the wait can't tell the seeker whether the hider holds a Veto (DESIGN.md, Interaction:
- * the answer window). On-foot questions answer at once.
+ * How long a person hiding has to answer, and to play a Veto or Randomize, before a
+ * question's answer lands (hider.ts, You hide). Against the bot hider every answer lands
+ * at once (Charlie, 2026-11-28): the bot decides its card the moment it's asked, so the
+ * answer and any card arrive together, and no wait can tell the seeker anything.
  */
 export const ANSWER_WINDOW_SECONDS = 60;
 /** Photos from the hiding spot open this long into the round. */
@@ -679,8 +680,8 @@ function huntEndedAt(round: SoloRound, t: number, idx: TimetableIndex): number {
 
 /**
  * Record a question and the hider's response: the answer (or a Veto, or Randomize's
- * replacement question), then the hider's draw. A vetoed question draws nothing. Station
- * questions land at the end of the answer window, and so does any card played on them.
+ * replacement question), then the hider's draw. A vetoed question draws nothing. The bot
+ * hider answers at once, and any card it plays on the question lands with the answer.
  */
 function answerQuestion(
   round: SoloRound,
@@ -689,7 +690,7 @@ function answerQuestion(
   t: number,
   idx: TimetableIndex,
 ): SoloRound {
-  const answerAt = categoryOf(asked.q) === "onFoot" ? t : t + ANSWER_WINDOW_SECONDS;
+  const answerAt = t;
   let entry: Asked & { randomizedFrom?: Question } = asked;
   let hand = round.hand;
   let deck = round.deck;
@@ -727,8 +728,7 @@ function answerQuestion(
     deck,
     cardEvents: events,
     // A reading restarts the thermometer from here, so you can keep chaining. A vetoed
-    // one too: it closes the thermometer for the round, and not moving it would show the
-    // veto before the answer window ends.
+    // one too: it closes the thermometer for the round.
     thermometer: asked.q.kind === "thermometer" ? asked.ctx.origin : round.thermometer,
     footThermometer: asked.q.kind === "spotThermometer" ? asked.ctx.origin : round.footThermometer,
   };

@@ -146,14 +146,12 @@ describe("answering with cards", () => {
     expect(after.cardEvents.at(-1)?.card).toBe("veto");
   });
 
-  it("shows the veto when the answer window ends, like any answer", () => {
+  it("shows the veto at once, with the answer, like any answer (2026-11-28)", () => {
     const { r, after } = vetoed();
-    const during = soloView(after, r.seekStart + ANSWER_WINDOW_SECONDS - 1, idx);
-    expect(during.asked[0]?.answer).toBeNull();
-    expect(during.cardEvents).toEqual([]);
-    const landed = soloView(after, r.seekStart + ANSWER_WINDOW_SECONDS, idx);
+    const landed = soloView(after, r.seekStart, idx);
     expect(landed.asked[0]?.answer).toEqual({ vetoed: true });
     expect(landed.cardEvents.map((e) => e.card)).toEqual(["veto"]);
+    expect(landed.cardEvents[0]?.t).toBe(r.seekStart);
   });
 
   it("closes a vetoed question for the round, from anywhere; the rest of its category stays open", () => {
@@ -207,11 +205,11 @@ describe("answering with cards", () => {
     expect(last?.q.kind).toBe("radar");
     expect(last?.q).not.toEqual(q);
     expect(after.cardEvents.at(-1)?.card).toBe("randomize");
-    // Until the window ends the seeker sees only the question they asked.
-    const during = soloView(after, r.seekStart + ANSWER_WINDOW_SECONDS - 1, idx).asked[0];
-    expect(during).toMatchObject({ q, answer: null, remaining: null });
-    expect(during?.randomizedFrom).toBeUndefined();
-    expect(soloView(after, r.seekStart + ANSWER_WINDOW_SECONDS - 1, idx).cardEvents).toEqual([]);
+    // The seeker sees the swap at once, with the answer to the new question.
+    const landed = soloView(after, r.seekStart, idx).asked[0];
+    expect(landed?.randomizedFrom).toEqual(q);
+    expect(landed?.answer).not.toBeNull();
+    expect(soloView(after, r.seekStart, idx).cardEvents.map((e) => e.card)).toEqual(["randomize"]);
   });
 
   it("never randomizes into a closed question", () => {

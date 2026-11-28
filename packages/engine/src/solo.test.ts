@@ -164,26 +164,18 @@ describe("the answer window", () => {
     return res.round;
   };
 
-  it("lands a station answer a minute after it's asked, and shows nothing before", () => {
+  it("answers a station question the moment it's asked, against the bot (2026-11-28)", () => {
     const r = round();
     const t = r.seekStart;
     const asked = ask(r, { kind: "radar", miles: 1 }, t);
     const entry = asked.asked[0];
-    expect(entry?.answerAt).toBe(t + ANSWER_WINDOW_SECONDS);
-    const during = soloView(asked, t + ANSWER_WINDOW_SECONDS - 1, idx);
-    expect(during.asked[0]).toMatchObject({
-      q: { kind: "radar", miles: 1 },
-      answer: null,
-      remaining: null,
-    });
-    expect(during.candidates).toEqual(r.reachable);
-    expect(during.bonusSeconds).toBe(600); // the price is paid on asking
-    const landed = soloView(asked, t + ANSWER_WINDOW_SECONDS, idx);
+    expect(entry?.answerAt).toBe(t);
+    const landed = soloView(asked, t, idx);
     expect(landed.asked[0]?.answer).toBe(entry?.answer);
     expect(landed.candidates).toHaveLength(entry?.remaining ?? -1);
     expect(landed.candidates.length).toBeLessThan(r.reachable.length);
-    expect(nextAnswerAt(asked, t)).toBe(t + ANSWER_WINDOW_SECONDS);
-    expect(nextAnswerAt(asked, t + ANSWER_WINDOW_SECONDS)).toBeNull();
+    expect(landed.bonusSeconds).toBe(600); // the price is paid on asking
+    expect(nextAnswerAt(asked, t)).toBeNull();
   });
 
   it("reveals every answer once the round is over, even one still in its window", () => {

@@ -196,7 +196,7 @@ describe("on-foot questions", () => {
     }
   });
 
-  it("answer at once, and their count doesn't give away a station answer still in its window", () => {
+  it("answer at once, counted with every answer that has landed", () => {
     const t = round.seekStart + 1200;
     const r = standingAt(offset(spot, -60, 20), t);
     const radar = apply(r, { type: "ask", question: { kind: "radar", miles: 0.25 } }, t);
@@ -208,13 +208,10 @@ describe("on-foot questions", () => {
     const entry = foot.asked.at(-1);
     if (!entry) throw new Error("asked");
     expect(entry.answerAt).toBe(t + 10);
-    // Counted without the radar, whose answer lands later.
-    expect(entry.remaining).toBe(filterCandidates(ds, round.reachable, [entry]).length);
-    expect(entry.remaining).toBeGreaterThan(
-      filterCandidates(ds, round.reachable, foot.asked).length,
-    );
+    // The radar landed as it was asked (2026-11-28), so the count includes it.
+    expect(entry.remaining).toBe(filterCandidates(ds, round.reachable, foot.asked).length);
     const view = soloView(foot, t + 10, idx);
-    expect(view.asked.map((a) => a.answer === null)).toEqual([true, false]);
+    expect(view.asked.map((a) => a.answer === null)).toEqual([false, false]);
     expect(view.candidates).toHaveLength(entry.remaining);
   });
 

@@ -332,3 +332,21 @@ The 2026-11-12 re-pin moved the game to the MTA's fall 2026 feed (the weekday sc
 - `pnpm sim`: thrifty seeker pins the station in 1,028 of 1,028 games, mean 5.4 questions (p90 7). `pnpm sim:endgame`: asker median 17.5 game-min, 3.3 questions. Both match the 2026-11-12 run.
 
 **Checked again 2026-11-21 (brief W32), same commands and seeds:** `sim:match` reproduced every number in the table above, and `sim:hide --rounds 52` caught 50, 51 and 51 with the same medians and scores. `sim:hide --station-only --rounds 52` caught 52 of 52 at each level, median 34.5 game-min, score 136, as in `hider-bot.md`. No drift; nothing to change.
+
+## Answers at once (2026-11-28)
+
+Charlie: "I don't like how it takes time for the questions to come back, maybe make that instant." Against the bot hider a station question's answer now lands the moment it's asked, and any Veto or Randomize the bot plays on it lands with it (it was already decided on asking; the minute only delayed showing it). You hide keeps the one-minute window, since a person needs time to choose a card. Same commands and seed (`pnpm sim:match`, 780 rounds), before and after:
+
+| | Easy before | Easy after | Normal before | Normal after | Hard before | Hard after |
+|---|---|---|---|---|---|---|
+| Found | 100% | 100% | 98% | 97% | 96% | 96% |
+| Station found, median (game-min) | 27 | 27 | 39 | 36 | 49 | 47 |
+| Endgame, median | 23 | 22 | 24 | 24 | 23 | 23 |
+| Seeking total, median | 48 | 48 | 63 | 61 | 76 | 72 |
+| Hider score, median | 137 | 135 | 174 | 172 | 199 | 200 |
+| Station questions a round | 3.5 | 3.6 | 5.4 | 5.4 | 6.4 | 6.5 |
+| Vetoes a round | 0.48 | 0.49 | 0.72 | 0.71 | 0.87 | 0.90 |
+
+- **Small, and in the expected direction.** The bot seeker used to stand still for an answer before choosing a train; now it doesn't, so the hunt is 2–4 game-minutes shorter on Normal and Hard. Found rates and hider scores move within the seed-to-seed spread noted above (1–2 points, a few minutes). Questions per round are unchanged, so par (questions, `hardness.json`) is unaffected.
+- **Not re-tuned.** Nothing here crosses a line worth a price or deck change.
+- **Not affected:** `pnpm sim` and `pnpm sim:endgame` never modelled the wait (the first moves between stations by teleport; on-foot answers were already at once), and `pnpm sim:hide` plays You hide, which keeps the window.

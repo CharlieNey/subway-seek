@@ -349,7 +349,7 @@ describe("the street search", () => {
 });
 
 describe("the hunt", () => {
-  it("starts a thermometer, asks, then lets the answer land before moving", () => {
+  it("starts a thermometer, asks, and rides on at once with the answer in", () => {
     const round = createSoloRound(idx, { hub, hideStart: TEN, random: seededRandom(2) });
     const mem = newSeekerMemory();
     const t = round.seekStart;
@@ -362,13 +362,10 @@ describe("the hunt", () => {
       throw new Error("expected an ask");
     r = applySoloIntent(r.round, second.intents[0], t, idx);
     if (!r.ok) throw new Error(r.error);
+    // The answer is in as it's asked (2026-11-28): no wait, it rides toward what's left.
     const third = seekerStep(soloView(r.round, t, idx), mem, t, idx);
-    expect("waitUntil" in third && third.waitUntil).toBe(t + 60);
-    // Once the answer is in, it rides toward what's left.
-    const t2 = t + 60;
-    const fourth = seekerStep(soloView(r.round, t2, idx), mem, t2, idx);
-    expect(
-      "intents" in fourth && ["board", "transfer"].includes(fourth.intents[0]?.type ?? ""),
-    ).toBe(true);
+    expect("intents" in third && ["board", "transfer"].includes(third.intents[0]?.type ?? "")).toBe(
+      true,
+    );
   });
 });

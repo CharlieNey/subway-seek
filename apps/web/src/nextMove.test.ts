@@ -84,14 +84,12 @@ describe("the next move", () => {
     expect(move?.target).toEqual({ kind: "askButton" });
   });
 
-  it("says the answer is coming while its window runs", () => {
+  it("goes straight to the next move: the answer is in as it's asked (2026-11-28)", () => {
     const t = round().seekStart;
     const r = ask(round(), t);
-    const view = soloView(r, t + 10, idx);
-    expect(answerPending(view, t + 10)).toBe(true);
-    expect(nextMove(input(r, t + 10))?.line).toBe(
-      "Your answer lands in a few seconds. Watch the map.",
-    );
+    const view = soloView(r, t, idx);
+    expect(answerPending(view, t)).toBe(false);
+    expect(nextMove(input(r, t))?.line).toMatch(/^Next question at 10:25\. /);
   });
 
   it("while the next question waits, names a real train toward what's left", () => {
