@@ -177,3 +177,20 @@ Still open, for Charlie (rule or product calls):
 - **A first round hides the price of a question.** The desktop tester wanted it taught there ("the first round taught me the buttons but not the thinking").
 - **In the guided round the hints play for you.** "It felt like luck." The suggestion and the ride advice together leave little to deduce; Charlie may want less in practice after the first round.
 - **The hider's cards** are now explained as they land, but a tester who met none still found the result's list of kept cards opaque.
+
+## Charlie's feedback after playing, 2026-11-28
+
+> "I don't like how it takes time for the questions to come back, maybe make that instant. Also being able to visualize which stations are gone, as well as easily seeing your past questions and their answer, is helpful."
+
+**What he most likely played.** The branch server's log has one round in his hours with it: an Easy practice round at 12:29, two questions (same borough, then a 2-mile radar), left unfinished, about half an hour before the feedback. The live server also shows sessions that morning, so he may have looked at both. All three asks fit both versions:
+
+| Ask | The live site | The branch, before this |
+|---|---|---|
+| Answers come back slowly | Every answer after a 10-second (real) window, "Answer in 10 s" | The same window. The next-move line said "Your answer lands in a few seconds" |
+| Which stations are gone | Ruled-out stations were small light-outlined squares, much like the black ones at phone size. No list | The same squares, a little larger, and the map framed what was left after an answer. Still no list |
+| Past questions and answers | A short log at the very bottom of the Ask tab | The same log, further down a longer Ask tab |
+
+**What changed** (DESIGN.md decision log, 2026-11-28):
+- **Answers at once** against the bot, with any card shown in one plain line. Timed from the button: under a second on a phone, against 10 seconds before. `sim:match` before and after is in `docs/match-balance.md`; nothing moved enough to re-tune. You hide keeps its window; there's a proposal for it in DESIGN.md.
+- **Which stations are gone:** ruled-out squares are fainter and smaller, and the stations the last answer ruled out keep a frame in that question's color until the next one.
+- **The Answers tab:** every answer in order. Each shows the question, the answer, where and when it was asked, and the count before → after. Tapping one frames on the map what it ruled out. Under it are the stations still possible, nearest first, and the ones you've checked. The record also ends the round.
