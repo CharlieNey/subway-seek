@@ -680,6 +680,12 @@ export function Panel() {
   useEffect(() => {
     useAnswerFocus.getState().setFocus(null);
   }, [answeredCount, view?.seekStart, view?.hub]);
+  // Another tab starts at its top, not at the last tab's scroll (the Answers tab opened
+  // halfway down its station list).
+  // biome-ignore lint/correctness/useExhaustiveDependencies: on a tab change only
+  useEffect(() => {
+    sheetBody.current?.scrollTo({ top: 0 });
+  }, [tab]);
   // A new round starts the list at its top (a tester's daily opened scrolled down).
   const roundId = view ? roundKey(view) : null;
   // biome-ignore lint/correctness/useExhaustiveDependencies: on a new round only
@@ -809,7 +815,9 @@ export function Panel() {
                     // The record of answers, one tap away all round (Charlie, 2026-11-28).
                     {
                       id: "answers",
-                      label: view.asked.length ? `Answers · ${view.asked.length}` : "Answers",
+                      // A phone's row has no room for the count; the list shows it.
+                      label:
+                        view.asked.length && !stack ? `Answers · ${view.asked.length}` : "Answers",
                     },
                   ]}
                   active={tab}
