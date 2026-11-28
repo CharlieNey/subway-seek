@@ -35,7 +35,11 @@ export const SOUNDS: { id: SoundId; label: string; source: string }[] = [
 
 const CONTINUOUS: SoundId[] = ["rumble", "pulse"];
 
-function defaults(): Record<SoundId, boolean> {
+/**
+ * Which sounds start on (Charlie, 2026-11-28): all but the rumble, which plays through most
+ * of a round. Reduced motion also starts the pulse off.
+ */
+export function soundDefaults(): Record<SoundId, boolean> {
   // Not clearings.ts's reducedMotion: that module plays sounds, so importing it here loops.
   const calm =
     typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -44,7 +48,7 @@ function defaults(): Record<SoundId, boolean> {
     chime: true,
     tock: true,
     card: true,
-    rumble: !calm,
+    rumble: false,
     pulse: !calm,
   };
 }
@@ -56,9 +60,9 @@ const VOLUME = 0.55;
 
 function load(): Record<SoundId, boolean> {
   try {
-    return { ...defaults(), ...(JSON.parse(localStorage.getItem(KEY) ?? "{}") as object) };
+    return { ...soundDefaults(), ...(JSON.parse(localStorage.getItem(KEY) ?? "{}") as object) };
   } catch {
-    return defaults();
+    return soundDefaults();
   }
 }
 

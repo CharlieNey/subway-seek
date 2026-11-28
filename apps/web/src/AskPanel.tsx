@@ -40,7 +40,6 @@ import {
   gapEndsAt,
   hhmm,
   metersText,
-  questionHint,
   radarLabel,
   readyAt,
   shortQuestion,
@@ -51,7 +50,7 @@ import { useGame, useGamePick, type World } from "./game.ts";
 import { canHover } from "./layout.ts";
 import { useFirstRound } from "./learn.ts";
 import { useIsNextQuestion, useNextTarget } from "./NextMove.tsx";
-import { boroughName, displayName } from "./names.ts";
+import { displayName } from "./names.ts";
 import { useNotHereList } from "./notHere.ts";
 import {
   type ArrivedPhoto,
@@ -205,43 +204,6 @@ function RouteChip({ route, cooling, view }: { route: Route; cooling: boolean; v
   );
 }
 
-/** The hint under a category: what the hovered (or armed) question does, never its counts. */
-function CategoryHint({
-  family,
-  category,
-  world,
-  view,
-  t,
-}: {
-  family: Family;
-  category: QuestionCategory;
-  world: World;
-  view: SoloView;
-  t: number;
-}) {
-  const { armed, hovered } = useAsking(view);
-  const q = [hovered, armed].find((x) => x && categoryOf(x) === category) ?? null;
-  if (!q) return null;
-  const hint = questionHint(q, view, t, world.idx, {
-    complexName: (c) => displayName(world.ds.complexes[c]?.name ?? "?"),
-    borough: (c) => boroughName(world.ds.complexes[c]?.borough),
-  });
-  const ready = readyAt(view, category);
-  const cooling = t < ready;
-  return (
-    <div className="flex gap-[9px] bg-glaze px-2.5 py-2 text-[12.5px] leading-[1.4] shadow-[inset_0_0_0_1px_var(--color-grout)]">
-      <span className="mt-[3px]">
-        <FamilySquare family={family} />
-      </span>
-      <span>
-        <b className="font-semibold">{hint.lead}</b> {hint.rest}
-        {/* No family name: the hint sits under its own band, and On foot's square is radar's. */}
-        {cooling && ` Cooling down, so this is a preview. Ready at ${hhmm(ready)}.`}
-      </span>
-    </div>
-  );
-}
-
 /**
  * One category: a block with its local band and chips while it's ready; one rule-row with
  * its next time while it cools down, which opens to show its dimmed chips for planning.
@@ -253,7 +215,6 @@ function Category({
   title,
   family,
   children,
-  world,
   open,
   onToggle,
 }: {
@@ -263,7 +224,6 @@ function Category({
   title: string;
   family: Family | "ink";
   children: (cooling: boolean) => ReactNode;
-  world: World;
   open: boolean;
   onToggle: () => void;
 }) {
@@ -309,10 +269,7 @@ function Category({
           />
         )}
       </button>
-      <div className="flex flex-col gap-[7px] pt-2 pb-1">
-        {children(cooling)}
-        <CategoryHint family={squareFamily} category={category} world={world} view={view} t={t} />
-      </div>
+      <div className="flex flex-col gap-[7px] pt-2 pb-1">{children(cooling)}</div>
     </section>
   );
 }
@@ -426,7 +383,6 @@ function OnFootBlock({
       category="onFoot"
       t={t}
       view={view}
-      world={world}
       title="On foot · their exact spot"
       family="ink"
       open={open}
@@ -476,13 +432,11 @@ function OnFootBlock({
 }
 
 function PhotosBlock({
-  world,
   view,
   t,
   open,
   onToggle,
 }: {
-  world: World;
   view: SoloView;
   t: number;
   open: boolean;
@@ -495,7 +449,6 @@ function PhotosBlock({
       category="photo"
       t={t}
       view={view}
-      world={world}
       title="Photos"
       family="photo"
       open={open}
@@ -611,63 +564,11 @@ function AskRow({
   );
 }
 
-/** The hovered or armed question's hint, under the group it belongs to. */
-function GroupHint({
-  kinds,
-  world,
-  view,
-  t,
-}: {
-  kinds: readonly Question["kind"][];
-  world: World;
-  view: SoloView;
-  t: number;
-}) {
-  const { armed, hovered } = useAsking(view);
-  const q = [hovered, armed].find((x) => x && kinds.includes(x.kind)) ?? null;
-  if (!q) return null;
-  const hint = questionHint(q, view, t, world.idx, {
-    complexName: (c) => displayName(world.ds.complexes[c]?.name ?? "?"),
-    borough: (c) => boroughName(world.ds.complexes[c]?.borough),
-  });
-  const category = categoryOf(q);
-  const ready = readyAt(view, category);
-  return (
-    <div className="flex gap-[9px] bg-glaze px-2.5 py-2 text-[12.5px] leading-[1.4] shadow-[inset_0_0_0_1px_var(--color-grout)]">
-      <span className="mt-[3px]">
-        <FamilySquare family={familyOf(q)} />
-      </span>
-      <span>
-        <b className="font-semibold">{hint.lead}</b> {hint.rest}
-        {t < ready &&
-          ` You can ask it at ${hhmm(ready)}. Choose it now, then press Ask once it's ready.`}
-      </span>
-    </div>
-  );
-}
-
-function Group({
-  title,
-  children,
-  kinds,
-  world,
-  view,
-  t,
-}: {
-  title: string;
-  children: ReactNode;
-  kinds: readonly Question["kind"][];
-  world: World;
-  view: SoloView;
-  t: number;
-}) {
+function Group({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="mx-4 mt-3">
       <Rule>{title}</Rule>
-      <div className="flex flex-col gap-3 pt-2">
-        {children}
-        <GroupHint kinds={kinds} world={world} view={view} t={t} />
-      </div>
+      <div className="flex flex-col gap-3 pt-2">{children}</div>
     </section>
   );
 }
@@ -750,7 +651,7 @@ function StationQuestions({
   const showMore = !first || more;
   return (
     <>
-      <Group title="How far" kinds={["radar"]} world={world} view={view} t={t}>
+      <Group title="How far">
         <AskRow
           family="radar"
           dim={cooling("radar")}
@@ -769,13 +670,7 @@ function StationQuestions({
           ))}
         />
       </Group>
-      <Group
-        title="Your station"
-        kinds={["route", "borough", "express", "moreRoutes"]}
-        world={world}
-        view={view}
-        t={t}
-      >
+      <Group title="Your station">
         <AskRow
           family="match"
           dim={cooling("matching")}
@@ -823,13 +718,7 @@ function StationQuestions({
       )}
       {showMore && (
         <>
-          <Group
-            title="Places near you"
-            kinds={["matching", "measuring", "tentacles"]}
-            world={world}
-            view={view}
-            t={t}
-          >
+          <Group title="Places near you">
             <AskRow
               family="match"
               dim={cooling("matching")}
@@ -876,7 +765,7 @@ function StationQuestions({
               })}
             />
           </Group>
-          <Group title="Hotter or colder" kinds={["thermometer"]} world={world} view={view} t={t}>
+          <Group title="Hotter or colder">
             <AskRow
               family="thermo"
               dim={cooling("thermometer")}
@@ -904,7 +793,6 @@ function StationQuestions({
       )}
       {!skipPhotos && (
         <PhotosBlock
-          world={world}
           view={view}
           t={t}
           open={opened.has("photo")}
@@ -1011,7 +899,6 @@ export function AskPanel({
             onToggle={() => toggle("onFoot")}
           />
           <PhotosBlock
-            world={world}
             view={view}
             t={t}
             open={opened.has("photo")}

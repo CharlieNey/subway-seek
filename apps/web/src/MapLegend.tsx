@@ -174,9 +174,9 @@ function RoundLegend({ world }: { world: World }) {
                 {q.kind === "route"
                   ? `The ${q.letter}'s line`
                   : q.kind === "radar"
-                    ? `${radarLabel(q.miles)} round you: Yes keeps inside`
+                    ? `${radarLabel(q.miles)} round you`
                     : q.kind === "spotRadar"
-                      ? `${q.meters} m round you: Yes keeps inside`
+                      ? `${q.meters} m round you`
                       : q.kind === "thermometer" || q.kind === "spotThermometer"
                         ? "Halfway between your readings"
                         : "No shape: the answer is about their station"}

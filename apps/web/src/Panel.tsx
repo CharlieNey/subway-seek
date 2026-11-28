@@ -400,8 +400,8 @@ function RoundLinks({ view, inline = false }: { view: SoloView; inline?: boolean
 }
 
 /**
- * Which sounds play (DESIGN.md, Interaction: Sound), under the one-tap mute. All start
- * on; with reduced motion asked for, the rumble and the pulse start off.
+ * Which sounds play (DESIGN.md, Interaction: Sound), under the one-tap mute. All but the
+ * rumble start on (sound.ts); with reduced motion asked for, the pulse starts off too.
  */
 function SoundSettings() {
   const { on, set } = useSound();

@@ -18,7 +18,6 @@ import {
   closedKeys,
   keepArmed,
   priceText,
-  questionHint,
   tallyTiles,
   toggleArm,
 } from "./ask.ts";
@@ -38,7 +37,7 @@ beforeAll(() => {
 
 const radar1: Question = { kind: "radar", miles: 1 };
 const radarHalf: Question = { kind: "radar", miles: 0.5 };
-const places = {
+const _places = {
   complexName: (c: number) => displayName(idx.ds.complexes[c]?.name ?? "?"),
   borough: (c: number) => idx.ds.complexes[c]?.borough ?? "?",
 };
@@ -139,7 +138,7 @@ describe("what stops a question", () => {
   });
 });
 
-describe("the wainscot and the hints", () => {
+describe("the wainscot", () => {
   it("labels the confirm with the question and its price", () => {
     expect(askLabel(radar1)).toBe("Ask · Radar 1 mi");
     expect(askLabel({ kind: "tentacles", landmark: "hospital" })).toBe("Ask · Nearest · Hospitals");
@@ -147,32 +146,6 @@ describe("the wainscot and the hints", () => {
     expect(priceText(radar1)).toBe("+10 min to their score");
     expect(priceText({ kind: "tentacles", landmark: "museum" })).toBe("+20 min to their score");
     expect(priceText({ kind: "spotRadar", meters: 50 })).toBe("+3 min to their score");
-  });
-
-  it("says what a question does without counting what it would leave", () => {
-    const v = soloView(round, T0, idx);
-    const all: Question[] = [
-      radar1,
-      { kind: "route", letter: "Q" },
-      { kind: "borough" },
-      { kind: "express" },
-      { kind: "moreRoutes" },
-      { kind: "matching", landmark: "museum" },
-      { kind: "measuring", landmark: "park" },
-      { kind: "tentacles", landmark: "hospital" },
-      { kind: "photo", from: "exit", look: "N" },
-    ];
-    for (const q of all) {
-      const h = questionHint(q, v, T0, idx, places);
-      const text = `${h.lead} ${h.rest}`;
-      expect(text.length).toBeGreaterThan(20);
-      // Never "keeps 23" or "would leave 6": no outcome counts.
-      expect(text).not.toMatch(/\d+ stations?/);
-      expect(text).not.toMatch(/(leave|leaves|left)\s+\d/);
-    }
-    expect(questionHint(radar1, v, T0, idx, places).lead).toBe(
-      "A 1-mile ring round Times Sq–42 St, drawn on the map.",
-    );
   });
 });
 

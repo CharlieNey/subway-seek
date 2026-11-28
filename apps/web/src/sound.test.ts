@@ -1,7 +1,7 @@
 import { loadDataset } from "@subway-seek/data/node";
 import type { SoloView } from "@subway-seek/engine";
 import { describe, expect, it } from "vitest";
-import { pulseInterval, ridingAt } from "./sound.ts";
+import { pulseInterval, ridingAt, soundDefaults } from "./sound.ts";
 
 describe("the pulse", () => {
   it("stays quiet until half the stations are gone", () => {
@@ -47,5 +47,18 @@ describe("riding, for the rumble and the doors", () => {
   });
   it("is false on a platform", () => {
     expect(ridingAt(world, { seeker: platform } as unknown as SoloView, dep)).toBe(false);
+  });
+});
+
+describe("the defaults", () => {
+  it("start the rumble off and everything else on (Charlie, 2026-11-28)", () => {
+    expect(soundDefaults()).toEqual({
+      someone: true,
+      chime: true,
+      tock: true,
+      card: true,
+      rumble: false,
+      pulse: true,
+    });
   });
 });

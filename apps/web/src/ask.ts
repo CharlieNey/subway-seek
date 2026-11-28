@@ -1,7 +1,7 @@
 /**
  * Asking is select, see, confirm (DESIGN.md, Interaction): a chip arms a question, the map
- * draws its shape, a one-sentence hint says what it does, and the wainscot confirms with
- * the price. The logic behind the Ask tab, kept pure so it can be tested: arming, what
+ * draws its shape, and the wainscot confirms with the price. No hint sentence says what
+ * an answer would do (Charlie, 2026-11-28): each question says only what it asks. The logic behind the Ask tab, kept pure so it can be tested: arming, what
  * stops a question being asked, chip states, the hints, "What counts"
  * and the score tally. No outcome counts, ever: nothing here says how many stations an
  * answer would leave.
@@ -16,9 +16,6 @@ import {
   describeQuestion,
   isAnswered,
   LANDMARK_WORDS,
-  landmarksWithin,
-  milesText,
-  nearestLandmark,
   QUESTION_GAP_SECONDS,
   QUESTION_RULES,
   type Question,
@@ -30,7 +27,6 @@ import {
   resolve,
   type SoloView,
   SPOT_PHOTOS_OPEN_SECONDS,
-  TENTACLE_MILES,
   type TimetableIndex,
 } from "@subway-seek/engine";
 import { FAMILY_NAME, type Family, familyOf } from "./ui/family.ts";
@@ -209,124 +205,6 @@ export function gapEndsAt(view: Pick<SoloView, "asked">): number {
     .filter((a) => categoryOf(a.q) !== "onFoot")
     .reduce((m, a) => Math.max(m, a.at), Number.NEGATIVE_INFINITY);
   return last + QUESTION_GAP_SECONDS;
-}
-
-export interface Hint {
-  /** The first sentence, set bold. */
-  lead: string;
-  rest: string;
-}
-
-/**
- * What a question does, in one or two sentences, for hover and arm. It names the shape
- * the map draws and what each answer keeps. It never counts the stations either answer
- * would leave: reading the map is the game.
- */
-export function questionHint(
-  q: Question,
-  view: SoloView,
-  t: number,
-  idx: TimetableIndex,
-  places: { complexName: (c: number) => string; borough: (c: number) => string },
-): Hint {
-  const { ds } = idx;
-  const ctx = askContext(q, view, t, idx);
-  const here = places.complexName(ctx.origin.complex);
-  switch (q.kind) {
-    case "radar":
-      return {
-        lead: `A ${ringText(q.miles)} ring round ${here}, drawn on the map.`,
-        rest: "Yes keeps the stations inside it, No clears them.",
-      };
-    case "thermometer": {
-      if (!ctx.baseline) {
-        return {
-          lead: "Start it here, then ride to another station.",
-          rest: "Am I closer? then draws the line halfway between the two.",
-        };
-      }
-      const from = places.complexName(ctx.baseline.complex);
-      return {
-        lead: `The line halfway between ${from} and ${here}.`,
-        rest: "Hotter keeps the stations on your side of it.",
-      };
-    }
-    case "route":
-      return {
-        lead: `Yes keeps the stations the ${q.letter} stops at.`,
-        rest: "No clears them. Only the lines here can be asked about.",
-      };
-    case "borough":
-      return {
-        lead: `Yes keeps the stations in ${places.borough(ctx.origin.complex)}.`,
-        rest: "No keeps the other boroughs.",
-      };
-    case "express": {
-      const express = ds.complexes[ctx.origin.complex]?.express;
-      return {
-        lead: `${here} is ${express ? "an express stop" : "a local-only stop"}.`,
-        rest: `Yes keeps the ${express ? "express" : "local-only"} stops, No the others.`,
-      };
-    }
-    case "moreRoutes": {
-      const n = ds.complexes[ctx.origin.complex]?.routes.length ?? 0;
-      return {
-        lead: `${here} has ${n} ${n === 1 ? "line" : "lines"}.`,
-        rest: "More keeps the stations with more, No the ones with as many or fewer.",
-      };
-    }
-    case "matching": {
-      const words = LANDMARK_WORDS[q.landmark];
-      const mine = nearestLandmark(ds, q.landmark, ctx.origin);
-      const name = ds.landmarks[q.landmark][mine.index]?.name ?? `a ${words.one}`;
-      return {
-        lead: `Your nearest ${words.one} is ${name}, ${distanceText(mine.meters)} away.`,
-        rest: `Yes keeps every station whose nearest ${words.one} is the same one: its cell on the map.`,
-      };
-    }
-    case "measuring": {
-      const words = LANDMARK_WORDS[q.landmark];
-      const mine = nearestLandmark(ds, q.landmark, ctx.origin);
-      return {
-        lead: `You're ${distanceText(mine.meters)} from the nearest ${words.one}.`,
-        rest: `Closer keeps the stations nearer one than that: inside the rings on the map.`,
-      };
-    }
-    case "tentacles": {
-      const words = LANDMARK_WORDS[q.landmark];
-      const miles = TENTACLE_MILES[q.landmark] ?? 0;
-      const n = landmarksWithin(ds, q.landmark, ctx.origin, miles).length;
-      return n === 0
-        ? {
-            lead: `No ${words.many} are within ${milesText(miles)} of you.`,
-            rest: "Move closer to some before asking.",
-          }
-        : {
-            lead: `${n} ${n === 1 ? words.one : words.many} ${n === 1 ? "is" : "are"} within ${milesText(miles)} of you, each with a line to it on the map.`,
-            rest: `The answer names the one nearest their station, or says "Not within ${milesText(miles)}".`,
-          };
-    }
-    case "photo":
-      return {
-        lead: `A Street View photo from ${q.from === "exit" ? "their station's exit" : "where they're hiding"}, facing ${LOOK_WORD[q.look]}.`,
-        rest: "It clears nothing by itself: you read it.",
-      };
-    case "spotRadar":
-      return {
-        lead: `A ${q.meters} m ring round where you stand.`,
-        rest: "Yes keeps the search tiles inside it, No clears them.",
-      };
-    case "spotThermometer":
-      return ctx.baseline
-        ? {
-            lead: "The line halfway between where you started walking and here.",
-            rest: "Hotter keeps the tiles on your side.",
-          }
-        : {
-            lead: "Start it here, then walk at least 30 m.",
-            rest: "Am I closer? then draws the halfway line.",
-          };
-  }
 }
 
 /** The question as the band and the log say it. */
