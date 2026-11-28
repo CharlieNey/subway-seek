@@ -223,3 +223,19 @@
   color: var(--color-ink);
   font-variant-numeric: tabular-nums;
 }
+
+/* Three tabs since 2026-11-28 (Answers): on the narrowest phones the row and its tabs
+   pad less, so Travel, Ask, Answers, Mute and Map still fit at 360 px. */
+@media (max-width: 380px) {
+  .sc-play-stack .sc-tabrow {
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+  .sc-play-stack .sc-tab {
+    padding-left: 7px;
+    padding-right: 7px;
+  }
+  .sc-play-stack .sc-sheet-toggle {
+    padding: 0 8px;
+  }
+}

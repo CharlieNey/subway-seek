@@ -38,6 +38,7 @@ import { useMotion } from "./clearings.ts";
 import { cn } from "./cn.ts";
 import { Guide } from "./Guide.tsx";
 import { openingRound, useGame, useGamePick, type World } from "./game.ts";
+import { useGiveUp } from "./giveUp.tsx";
 import { CurseChips } from "./HiderCards.tsx";
 import { HiderPanel } from "./HiderPanel.tsx";
 import { HiderResult } from "./HiderResult.tsx";
@@ -347,15 +348,10 @@ function RoundNumbers({
  * (`inline`), where the sound settings open as a drop-down under them.
  */
 function RoundLinks({ view, inline = false }: { view: SoloView; inline?: boolean }) {
-  const { send, alreadyPlayed, busy } = useGamePick("send", "alreadyPlayed", "busy");
+  const { busy } = useGamePick("busy");
   const [soundOpen, setSoundOpen] = useState(false);
   const { master, setMaster } = useSound();
-  const giveUp = () => {
-    const ask = view.daily
-      ? `Give up and see where the hider was?${alreadyPlayed ? "" : " Today counts as not found."}`
-      : "Give up and see where the hider was?";
-    if (window.confirm(ask)) send({ type: "giveUp" });
-  };
+  const { giveUp } = useGiveUp(view);
   const link = "whitespace-nowrap underline decoration-grout underline-offset-2 hover:text-ink";
   return (
     <>
@@ -385,9 +381,12 @@ function RoundLinks({ view, inline = false }: { view: SoloView; inline?: boolean
         >
           {inline ? "▾" : "Sound"}
         </button>
-        <button type="button" disabled={busy} onClick={giveUp} className={link}>
-          Give up
-        </button>
+        {/* On a phone Give up sits at the foot of the Answers tab: no room here. */}
+        {!inline && (
+          <button type="button" disabled={busy} onClick={giveUp} className={link}>
+            Give up
+          </button>
+        )}
         {inline && soundOpen && (
           // Six 44 px toggles outgrow the sheet below the tab row on a phone, so the list
           // opens upward over the numbers and the map, and scrolls if it must.

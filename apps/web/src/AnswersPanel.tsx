@@ -15,6 +15,8 @@ import { type AnswerRecord, answerRecords, useAnswerFocus, useMapAim } from "./a
 import { answerWord, hhmm, shortQuestion } from "./ask.ts";
 import { cn } from "./cn.ts";
 import type { World } from "./game.ts";
+import { GiveUpLink } from "./giveUp.tsx";
+import { usePlayLayout } from "./layout.ts";
 import { complexLabel } from "./names.ts";
 import { stillPossible, useNotHereList } from "./notHere.ts";
 import { routesFor } from "./routes.ts";
@@ -160,10 +162,16 @@ export function AnswerList({ world, view }: { world: World; view: SoloView }) {
 
 /** The Answers tab. */
 export function AnswersPanel({ world, view, t }: { world: World; view: SoloView; t: number }) {
+  const stack = usePlayLayout() === "stack";
   return (
     <>
       <AnswerList world={world} view={view} />
       <StationList world={world} view={view} t={t} />
+      {stack && (
+        <p className="mx-4 mt-5">
+          <GiveUpLink view={view} />
+        </p>
+      )}
     </>
   );
 }
