@@ -11,7 +11,7 @@
 
 **Fun round 1** (merged to `main` on 2026-11-27): the ending (verdict, callouts, the reveal), sound, par, the daily percentile, days running, the stamp book at `/stamps`, and Outer boroughs Saturdays from 5 December. On the server: `GET /daily/scores`, daily standings, the replay flag, the 90-day match-log sweep, and the themed daily.
 
-**The playable round** (`playable-1`; `docs/ux-first-play-2026-11-27.md`): answers at once against the bot (an engine rule, server and client; You hide unchanged), the Answers tab and the framed ruled-out stations, the next-move line, questions as sentences, Not here, the guided first round and the "Play your first round" door, plain numbers, the phone layout, labelled skip buttons, the end of a round, readable stations, cards explained. The server changes too, for answers at once: deploy both halves together (the server first, as below). Sound: the rumble starts off and the pulse on (decided 2026-11-28).
+**The playable round** (`playable-1`; `docs/ux-first-play-2026-11-27.md`): answers at once against the bot (an engine rule, server and client; You hide unchanged), Ride there (client, with two new options in the engine's route planner), the Answers tab and the framed ruled-out stations, the next-move line, questions as sentences, Not here, the guided first round and the "Play your first round" door, plain numbers, the phone layout, labelled skip buttons, the end of a round, readable stations, cards explained. The server changes too, for answers at once: deploy both halves together (the server first, as below). Sound: the rumble starts off and the pulse on (decided 2026-11-28).
 
 Old and new halves work with each other: an old page ignores the new fields, and a new page without `/daily/scores` shows no percentile. Deploy the server first, so the percentile works from the page's first load.
 
@@ -81,6 +81,7 @@ cd apps/web && npx wrangler pages deploy dist --project-name subway-seek --branc
 - `/`, `/hardest`, `/stamps` and `/play?practice` load with no console errors.
 - The homepage's main button reads "Play your first round"; the daily is the link beside it.
 - The first round: the guide (1 of 4), the next-move line under the tabs, a good next question with "Choose this question", the outlined Ask at the foot after choosing, the answer **at once** above the list, and the map framing what's left, the stations that answer ruled out framed in its color.
+- Ride there: tap a station on the map; the top of Travel shows "There at … · … min · … changes" and each train, the route is drawn, and Ride there at the foot rides it to the minute shown. Stop riding there, or any move of your own, hands back.
 - The Answers tab: the question asked, its answer, where and when, and before → after; tapping it frames on the map what it ruled out; the stations it could be, nearest first. On a phone, Give up is at the foot of this tab.
 - Ride, get off at a station that could be theirs: "Checking this station…", then "Not here. N stations left."
 - On a train: the stop list marks stations still possible; ▸ "Skip to next stop"; ▸▸ only after choosing a stop.

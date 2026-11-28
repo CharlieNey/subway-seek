@@ -51,6 +51,7 @@ Then open `http://<that address>:5173` on the phone. macOS may ask once whether 
 ![You hide: your 400 m zone, the numbered exits, and the seeker's question waiting for your answer](docs/screenshots/06-you-hide.png)
 
 - **Six question families** (Matching, Measuring, Radar, Thermometer, Nearest, Photos) plus on-foot questions in the street search. Each adds minutes to the hider's score. Against the bot hider each answer comes back at once, with any card it plays; in You hide the human hider has a minute to answer.
+- **Ride there**, so you needn't know the subway: tap a station, see the fastest journey on the real timetable, and one press rides it, each move made for you when it's due. The departure board is there for planning your own route.
 - **A card deck** the hider draws from on every answer: time bonuses, Veto, Randomize, and curses that slow the seeker.
 - **Replays** of both routes, and **`/hardest`**, every station ranked by how many questions it takes to find.
 - **The ending:** a verdict line and up to three moments from your own round (you rode straight through their station, your express skipped it, your closest call, the answer that cut the most), while both routes replay on the map.

@@ -11,6 +11,7 @@ import { create } from "zustand";
 import type { World } from "./game.ts";
 import { useLearn } from "./learn.ts";
 import { stillPossible, useNotHereList } from "./notHere.ts";
+import { useRide } from "./ride.ts";
 import { roundKey } from "./voice.ts";
 
 export type GuideStep = 1 | 2 | 3 | 4;
@@ -48,7 +49,7 @@ export function guideStep(
   return 3;
 }
 
-function stepText(step: GuideStep, n: number, marked: boolean): string {
+function stepText(step: GuideStep, n: number, marked: boolean, riding: boolean): string {
   switch (step) {
     case 1:
       return marked
@@ -57,9 +58,12 @@ function stepText(step: GuideStep, n: number, marked: boolean): string {
     case 2:
       return "Watch the map as the answer lands: ruled-out stations turn hollow, and the number at the top drops.";
     case 3:
-      return "You can ask one question every 5 minutes. In between, ride toward the black squares: take the marked train, or walk to the marked platform.";
+      // Ride there first: you needn't know the subway (Charlie, 2026-11-28).
+      return "You can ask one question every 5 minutes. In between, go toward the black squares: choose one on the map, then press Ride there. Or take the marked train.";
     case 4:
-      return "To win, get off at the hider's station. A wrong one says Not here. Get off at the marked stop, or anywhere.";
+      return riding
+        ? "To win, reach the hider's station. A wrong one says Not here. Ride there gets you off at the right stop."
+        : "To win, get off at the hider's station. A wrong one says Not here. Get off at the marked stop, or anywhere.";
   }
 }
 
@@ -78,6 +82,7 @@ export function Guide({
   const finish = useLearn((s) => s.finishGuide);
   const skip = useLearn((s) => s.skipGuide);
   const notHere = useNotHereList(view);
+  const riding = useRide((s) => s.riding);
   const progress = useGuideProgress();
   const round = roundKey(view);
   const mine = progress.round === round;
@@ -103,7 +108,7 @@ export function Guide({
         </button>
       </p>
       <p className="sc-guide-text">
-        {stepText(step, stillPossible(view, notHere).length, !view.daily)}
+        {stepText(step, stillPossible(view, notHere).length, !view.daily, riding)}
       </p>
     </section>
   );
