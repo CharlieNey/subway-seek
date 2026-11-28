@@ -8,6 +8,12 @@ Before and after screenshots at phone and desktop size, and the report for Charl
 - **No counts before asking.** Questions say only what they ask; no line under them says what Yes or No would rule out, and the map's legend shows no count while one is chosen. "I think that would take the fun out of it." Several testers asked for counts (items below); that's now a settled no.
 - **The good next question is teaching only:** in the guided first round, never in the daily or in later practice. The testers' wish for it in the daily is a settled no; a pause on the daily is still open.
 
+**Decided by Charlie, 2026-11-28:**
+- **No hint after choosing a question.** Choosing draws the question's shape and nothing more. The sentence on what each answer keeps is gone, and the legend names the shape only.
+- **Kept:** the guided first round and its first button, and the ride advice. The "still possible ahead" counts stay until he has played. The Shuttle is undecided.
+- **Sound:** the rumble starts off, everything else on.
+- **No deploy yet:** he plays the branch first; the target is Friday 4 December (`DEPLOY-FUN-ROUND.md`).
+
 ## How it was run
 
 - **Cold play, yes.** Two fresh Claude sessions, each started from an empty folder with no project files or instructions, so neither had seen this repo or its docs. Each was given only the local address and a headed Chrome, and told to play today's daily, then a practice round, narrating what it thought each control did. One played at phone size (390×844), one at desktop size (1440×900). Neither read the source.
